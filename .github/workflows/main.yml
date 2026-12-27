@@ -12,10 +12,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  QDK_VERSION: "2.5.3"
-  QDK_DEB_SHA256: "17b3841b7d4590a4ee025844ba583304b5e3c497d9fa8934d5175131d3908022"
-  MINISERVE_VERSION: "0.35.0"
-  MINISERVE_SHA256: "c630ee030d5d9d83c88c5cc72f43ae215b0c214d64fd7afc92244fe369af2964"
+  QDK_VERSION: "2.5.4"
+  QDK_DEB_SHA256: "b6c0b95b61c11e24b9b50d76a647a7d420fdd5d31d36176e411ab8d604ff55d3"
 
 jobs:
   build:
@@ -33,7 +31,7 @@ jobs:
         run: |
           set -euxo pipefail
           sudo apt-get update
-          sudo apt-get install -y fakeroot musl-tools
+          sudo apt-get install -y curl fakeroot file musl-tools
           curl -fsSL \
             -o /tmp/qdk.deb \
             "https://github.com/qnap-dev/QDK/releases/download/v${QDK_VERSION}/qdk_${QDK_VERSION}_amd64.deb"
@@ -53,18 +51,14 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          mkdir -p x86_64/bin
-          curl -fsSL \
-            -o x86_64/bin/miniserve \
-            "https://github.com/svenstaro/miniserve/releases/download/v${MINISERVE_VERSION}/miniserve-${MINISERVE_VERSION}-x86_64-unknown-linux-musl"
-          echo "${MINISERVE_SHA256}  x86_64/bin/miniserve" | sha256sum -c -
-          chmod 0755 x86_64/bin/miniserve
+          scripts/prepare-assets.sh
 
       - name: Test and build manager
         shell: bash
         run: |
           set -euxo pipefail
           cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
           node scripts/test-proxy-paths.cjs
           cargo test --locked
           cargo build --locked --release --target x86_64-unknown-linux-musl
@@ -72,6 +66,21 @@ jobs:
             target/x86_64-unknown-linux-musl/release/miniserve-qnap-manager \
             x86_64/bin/miniserve-qnap-manager
           file x86_64/bin/miniserve x86_64/bin/miniserve-qnap-manager
+          for executable in x86_64/bin/miniserve x86_64/bin/miniserve-qnap-manager; do
+            ldd_output="$(ldd "${executable}" 2>&1 || true)"
+            grep -Eq 'not a dynamic executable|statically linked' <<<"${ldd_output}"
+          done
+
+      - name: Validate QTS lifecycle compatibility
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sh -n shared/miniserve-qnap.sh package_routines data-package-adaptor.sh
+          bash -n scripts/*.sh
+          if grep -nE '^[[:space:]]*nohup[[:space:]]' shared/*.sh scripts/*.sh; then
+            echo "QTS does not guarantee that nohup is installed" >&2
+            exit 1
+          fi
 
       - name: Smoke-test authenticated services
         shell: bash
@@ -80,16 +89,6 @@ jobs:
           scripts/smoke-test.sh \
             x86_64/bin/miniserve-qnap-manager \
             x86_64/bin/miniserve
-
-      - name: Validate QTS lifecycle compatibility
-        shell: bash
-        run: |
-          set -euxo pipefail
-          sh -n shared/miniserve-qnap.sh
-          if grep -nE '^[[:space:]]*nohup[[:space:]]' shared/miniserve-qnap.sh; then
-            echo "QTS does not guarantee that nohup is installed" >&2
-            exit 1
-          fi
 
       - name: Build and verify QPKG
         shell: bash
@@ -105,6 +104,8 @@ jobs:
             cd build
             md5sum "miniserve-qnap_${package_version}_x86_64.qpkg" \
               > "miniserve-qnap_${package_version}_x86_64.qpkg.md5"
+            md5sum -c "miniserve-qnap_${package_version}_x86_64.qpkg.md5"
+            sha256sum "miniserve-qnap_${package_version}_x86_64.qpkg"
           )
           scripts/verify-qpkg.sh \
             "build/miniserve-qnap_${package_version}_x86_64.qpkg"
@@ -134,12 +135,13 @@ jobs:
           name: miniserve-qnap-x86_64
           path: dist
 
-      - name: Create GitHub release
+      - name: Recheck artifact and create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euxo pipefail
+          (cd dist && md5sum -c *.qpkg.md5)
           gh release create "${GITHUB_REF_NAME}" \
             dist/*.qpkg \
             dist/*.qpkg.md5 \

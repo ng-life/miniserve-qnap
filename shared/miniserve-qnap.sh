@@ -1,13 +1,26 @@
 #!/bin/sh
 CONF="/etc/config/qpkg.conf"
 QPKG_NAME="miniserve-qnap"
-QPKG_ROOT="$(/sbin/getcfg "$QPKG_NAME" Install_Path -f "$CONF")"
+if [ -n "${QPKG_ROOT_OVERRIDE:-}" ]; then
+    QPKG_ROOT="$QPKG_ROOT_OVERRIDE"
+else
+    QPKG_ROOT="$(/sbin/getcfg "$QPKG_NAME" Install_Path -f "$CONF")"
+fi
 DATA_DIR="$QPKG_ROOT/var"
 PID_FILE="$DATA_DIR/manager.pid"
 LOG_FILE="$DATA_DIR/manager.log"
 MANAGER="$QPKG_ROOT/bin/miniserve-qnap-manager"
 MINISERVE="$QPKG_ROOT/bin/miniserve"
 CONFIG_FILE="$DATA_DIR/config.json"
+MANAGER_LISTEN="${MINISERVE_MANAGER_LISTEN_OVERRIDE:-127.0.0.1:8090}"
+HEALTH_URL="${MINISERVE_HEALTH_URL_OVERRIDE:-http://127.0.0.1:8090/healthz}"
+APP_PROXY_CONF="/etc/app_proxy.conf"
+PANEL_PROXY="/usr/local/apache/bin/apache_proxy"
+PANEL_PROXYS="/usr/local/apache/bin/apache_proxys"
+PANEL_CONF="/etc/apache-sys-proxy.conf"
+PANEL_CONF_SSL="/etc/apache-sys-proxy-ssl.conf"
+PROXY_BEGIN="# >>> miniserve-qnap >>>"
+PROXY_END="# <<< miniserve-qnap <<<"
 export QNAP_QPKG="$QPKG_NAME"
 
 read_manager_pid() {
@@ -30,7 +43,6 @@ is_running() {
 }
 
 health_ready() {
-    HEALTH_URL="http://127.0.0.1:8090/healthz"
     if command -v wget >/dev/null 2>&1; then
         [ "$(wget -q -T 2 -O - "$HEALTH_URL" 2>/dev/null)" = "ok" ]
     elif command -v curl >/dev/null 2>&1; then
@@ -40,34 +52,113 @@ health_ready() {
     fi
 }
 
+reload_qts_proxy() {
+    [ -x "$PANEL_PROXY" ] && "$PANEL_PROXY" -k graceful -f "$PANEL_CONF" >/dev/null 2>&1 || true
+    [ -x "$PANEL_PROXYS" ] && "$PANEL_PROXYS" -k graceful -f "$PANEL_CONF_SSL" >/dev/null 2>&1 || true
+}
+
+strip_qts_proxy_block() {
+    [ -f "$APP_PROXY_CONF" ] || return 0
+    sed -i "/^# >>> miniserve-qnap >>>/,/^# <<< miniserve-qnap <<</d" "$APP_PROXY_CONF" 2>/dev/null || true
+    sed -i '/^[[:space:]]*ProxyPass\(Reverse\)\?[[:space:]]\+"\{0,1\}\/miniserve\/\{0,1\}"\{0,1\}[[:space:]]/d' "$APP_PROXY_CONF" 2>/dev/null || true
+}
+
+write_qts_proxy_block() {
+    _port="$1"
+    cat >>"$APP_PROXY_CONF" <<EOF
+$PROXY_BEGIN
+RewriteEngine On
+RewriteRule ^/miniserve\$ /miniserve/ [R=302,L]
+ProxyPass /miniserve/ http://127.0.0.1:${_port}/ retry=0
+ProxyPassReverse /miniserve/ http://127.0.0.1:${_port}/
+$PROXY_END
+EOF
+}
+
+install_qts_proxy() {
+    [ -z "${QPKG_ROOT_OVERRIDE:-}" ] || return 0
+    [ "$(id -u 2>/dev/null)" = "0" ] || return 0
+    [ -x "$PANEL_PROXY" ] || return 0
+    _port="${MANAGER_LISTEN##*:}"
+    case "$_port" in
+      ''|*[!0-9]*) _port="8090" ;;
+    esac
+    [ -f "$APP_PROXY_CONF" ] || { : >"$APP_PROXY_CONF" && chmod 0644 "$APP_PROXY_CONF"; }
+    cp -p "$APP_PROXY_CONF" "$APP_PROXY_CONF.miniservebak" 2>/dev/null || return 0
+    strip_qts_proxy_block
+    write_qts_proxy_block "$_port"
+    if "$PANEL_PROXY" -t -f "$PANEL_CONF" >/dev/null 2>&1; then
+        rm -f "$APP_PROXY_CONF.miniservebak"
+        reload_qts_proxy
+        return 0
+    fi
+    mv -f "$APP_PROXY_CONF.miniservebak" "$APP_PROXY_CONF" 2>/dev/null || true
+    return 0
+}
+
+remove_qts_proxy() {
+    [ -z "${QPKG_ROOT_OVERRIDE:-}" ] || return 0
+    [ "$(id -u 2>/dev/null)" = "0" ] || return 0
+    [ -f "$APP_PROXY_CONF" ] || return 0
+    strip_qts_proxy_block
+    reload_qts_proxy
+}
+
+resolve_qts_auth_urls() {
+    if [ -n "${MINISERVE_QTS_AUTH_URL_OVERRIDE:-}" ]; then
+        printf '%s' "$MINISERVE_QTS_AUTH_URL_OVERRIDE"
+        return 0
+    fi
+    QTS_WEB_PORT="8080"
+    if [ -x /sbin/getcfg ] && [ -f /etc/config/uLinux.conf ]; then
+        _cfg_port="$(/sbin/getcfg System 'Web Access Port' -d 8080 -f /etc/config/uLinux.conf 2>/dev/null)"
+        case "$_cfg_port" in
+          ''|*[!0-9]*) ;;
+          *) QTS_WEB_PORT="$_cfg_port" ;;
+        esac
+    fi
+    printf 'http://127.0.0.1:58080/cgi-bin/authLogin.cgi,http://127.0.0.1:%s/cgi-bin/authLogin.cgi' "$QTS_WEB_PORT"
+}
+
 start_service() {
     if is_running; then
+        install_qts_proxy
         echo "$QPKG_NAME is already running."
         return 0
     fi
     mkdir -p "$DATA_DIR"
     chmod 700 "$DATA_DIR"
+    if [ "$(id -u 2>/dev/null)" = "0" ]; then
+        chown -R 0:0 "$DATA_DIR" 2>/dev/null || true
+    fi
+    rm -f "$DATA_DIR/admin-auth.txt"
+    find "$DATA_DIR" -type d -exec chmod 700 {} \; 2>/dev/null || true
+    find "$DATA_DIR" -type f -exec chmod 600 {} \; 2>/dev/null || true
     if [ ! -x "$MANAGER" ] || [ ! -x "$MINISERVE" ]; then
         echo "Required executable is missing."
         return 1
     fi
+    QTS_AUTH_URLS="$(resolve_qts_auth_urls)"
+    umask 077
     # QTS does not guarantee a standalone nohup command. App Center invokes
     # this as a non-interactive service script, so background the manager with
     # stdin detached and keep its output in the private application log.
     "$MANAGER" \
         --config "$CONFIG_FILE" \
         --miniserve "$MINISERVE" \
-        --listen "127.0.0.1:8090" \
+        --listen "$MANAGER_LISTEN" \
+        --qts-auth-url "$QTS_AUTH_URLS" \
         </dev/null >>"$LOG_FILE" 2>&1 &
     MANAGER_PID=$!
     echo "$MANAGER_PID" > "$PID_FILE"
-    chmod 600 "$PID_FILE"
+    chmod 600 "$PID_FILE" "$LOG_FILE" 2>/dev/null || true
     COUNT=0
     while [ "$COUNT" -lt 15 ]; do
         if ! manager_identity_matches || ! kill -0 "$MANAGER_PID" 2>/dev/null; then
             break
         fi
         if health_ready; then
+            install_qts_proxy
             echo "$QPKG_NAME started with PID $MANAGER_PID."
             return 0
         fi
@@ -79,7 +170,6 @@ start_service() {
     fi
     rm -f "$PID_FILE"
     echo "$QPKG_NAME failed readiness check; see $LOG_FILE."
-    # Extract and display the last error messages from the log
     if [ -f "$LOG_FILE" ]; then
         echo "Recent log entries:"
         tail -n 10 "$LOG_FILE" | grep -E "ERROR|error|failed|Failed|cannot|Cannot" | tail -n 3
@@ -88,6 +178,7 @@ start_service() {
 }
 
 stop_service() {
+    remove_qts_proxy
     if ! is_running; then
         rm -f "$PID_FILE"
         echo "$QPKG_NAME is not running."
@@ -108,7 +199,11 @@ stop_service() {
 
 case "$1" in
   start)
-    ENABLED="$(/sbin/getcfg "$QPKG_NAME" Enable -u -d FALSE -f "$CONF")"
+    if [ -n "${MINISERVE_ENABLE_OVERRIDE:-}" ]; then
+        ENABLED="$MINISERVE_ENABLE_OVERRIDE"
+    else
+        ENABLED="$(/sbin/getcfg "$QPKG_NAME" Enable -u -d FALSE -f "$CONF")"
+    fi
     if [ "$ENABLED" != "TRUE" ]; then
         echo "$QPKG_NAME is disabled."
         exit 1

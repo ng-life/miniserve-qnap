@@ -109,8 +109,13 @@ CMD_FIND="/usr/bin/find"
 #PKG_MAIN_REMOVE="{
 #}"
 #
-#PKG_POST_REMOVE="{
-#}"
+PKG_POST_REMOVE="{
+    if [ -f /etc/app_proxy.conf ]; then
+        /bin/sed -i '/^# >>> miniserve-qnap >>>/,/^# <<< miniserve-qnap <<</d' /etc/app_proxy.conf 2>/dev/null || true
+        [ -x /usr/local/apache/bin/apache_proxy ] && /usr/local/apache/bin/apache_proxy -k graceful -f /etc/apache-sys-proxy.conf >/dev/null 2>&1 || true
+        [ -x /usr/local/apache/bin/apache_proxys ] && /usr/local/apache/bin/apache_proxys -k graceful -f /etc/apache-sys-proxy-ssl.conf >/dev/null 2>&1 || true
+    fi
+}"
 #
 ######################################################################
 # Define any package specific initialization that shall be performed
@@ -151,6 +156,7 @@ pkg_post_install(){
 
     # Runtime configuration and credentials must never become world-readable.
     if [ -d "$SYS_QPKG_DIR/var" ]; then
+        /bin/rm -f "$SYS_QPKG_DIR/var/admin-auth.txt"
         $CMD_FIND "$SYS_QPKG_DIR/var" -type d -exec $CMD_CHMOD 0700 {} \; \
             || err_log "Failed to protect QPKG runtime directories"
         $CMD_FIND "$SYS_QPKG_DIR/var" -type f -exec $CMD_CHMOD 0600 {} \; \

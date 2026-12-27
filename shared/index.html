@@ -8,190 +8,551 @@
   <style>
     :root {
       --navy: #08263f; --navy-2: #0b3455; --blue: #2f6fed; --blue-dark: #245dcc;
-      --green: #229a4b; --red: #c83b3b; --ink: #172231; --muted: #6d7888;
-      --line: #dfe4eb; --soft: #f5f7fa; --white: #fff; --radius: 5px;
+      --green: #229a4b; --red: #c83b3b; --amber: #b45309; --ink: #172231; --muted: #5d697a;
+      --line: #dfe4eb; --soft: #f5f7fa; --white: #fff; --radius: 6px;
       font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif;
       color: var(--ink); background: var(--white); font-synthesis: none;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; min-width: 320px; background: var(--white); }
+    body { margin: 0; min-width: 320px; background: var(--soft); color: var(--ink); }
     button, input, select { font: inherit; }
     button, a, input, select { -webkit-tap-highlight-color: transparent; }
-    .shell { min-height: 100vh; display: grid; grid-template-columns: 156px 1fr; }
-    .sidebar { background: linear-gradient(180deg, var(--navy), #061f34); color: #fff; padding: 24px 10px 18px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
-    .brand { height: 57px; display: grid; place-items: center; margin-bottom: 20px; }
-    .brand svg { width: 43px; height: 43px; stroke-width: 1.8; }
-    .nav { display: grid; gap: 7px; }
-    .nav button { border: 0; background: transparent; color: #e9f1f7; display: flex; align-items: center; gap: 12px; padding: 12px 13px; border-radius: 4px; text-align: left; cursor: pointer; font-size: 14px; }
+    [hidden] { display: none !important; }
+    .visually-hidden {
+      position: absolute; clip-path: inset(50%); overflow: hidden;
+      width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; white-space: nowrap;
+    }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 168px 1fr; transition: grid-template-columns .18s ease; }
+    .shell.sidebar-collapsed { grid-template-columns: 68px 1fr; }
+    .sidebar { background: linear-gradient(180deg, var(--navy), #061f34); color: #fff; padding: 20px 10px 16px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+    .brand { height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; color: #fff; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; }
+    .brand svg { width: 32px; height: 32px; stroke-width: 1.8; flex: none; }
+    .shell.sidebar-collapsed .brand span,
+    .shell.sidebar-collapsed .nav span { display: none; }
+    .shell.sidebar-collapsed .nav button { justify-content: center; padding-inline: 0; }
+    .nav { display: grid; gap: 6px; }
+    .nav button { border: 0; background: transparent; color: #e9f1f7; display: flex; align-items: center; gap: 11px; padding: 11px 12px; border-radius: 5px; text-align: left; cursor: pointer; font-size: 14px; white-space: nowrap; }
     .nav button:hover, .nav button.active { background: #2161c6; color: #fff; }
-    .nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-    .nav-bottom { margin-top: auto; }
-    .content { min-width: 0; }
-    .topbar { height: 62px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 22px; padding: 0 28px; }
-    .menu { width: 22px; height: 18px; display: grid; align-content: space-between; }
-    .menu i { display: block; height: 2px; background: var(--ink); border-radius: 2px; }
-    h1 { font-size: 20px; margin: 0; letter-spacing: -.02em; }
+    .nav button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+    .nav svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; flex: none; }
+    .nav-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); }
+    .content { min-width: 0; background: var(--soft); }
+    .topbar { height: 60px; background: var(--white); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 16px; padding: 0 24px; position: sticky; top: 0; z-index: 10; }
+    .menu-btn { width: 36px; height: 36px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ink); padding: 0; }
+    .menu-btn:hover { background: var(--soft); border-color: var(--line); }
+    .menu-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .menu-icon { width: 18px; height: 14px; display: grid; align-content: space-between; }
+    .menu-icon i { display: block; height: 2px; background: currentColor; border-radius: 2px; }
+    h1 { font-size: 19px; margin: 0; letter-spacing: -.02em; }
     .top-meta { margin-left: auto; color: var(--muted); font-size: 13px; }
-    main { padding: 16px 18px 24px; }
-    .status { border: 1px solid var(--line); border-radius: var(--radius); min-height: 102px; display: grid; grid-template-columns: 1.2fr 1.45fr 1fr .65fr .8fr; align-items: center; padding: 18px 30px; margin-bottom: 12px; }
-    .status-primary { display: flex; align-items: center; gap: 18px; min-width: 180px; }
-    .dot { width: 19px; height: 19px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px #e8f7ed; flex: none; }
+    main { padding: 16px 18px 28px; max-width: 1440px; margin: 0 auto; }
+    .error-banner { margin-bottom: 12px; padding: 12px 16px; border: 1px solid #f5c2c7; background: #fef2f2; color: #991b1b; border-radius: var(--radius); font-size: 13px; line-height: 1.5; }
+    .status { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; }
+    .status-grid { min-height: 92px; display: grid; grid-template-columns: 1.1fr 1.6fr 1.05fr 1fr .8fr; align-items: center; padding: 16px 24px; gap: 8px; }
+    .status-primary { display: flex; align-items: center; gap: 14px; min-width: 150px; }
+    .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px #e8f7ed; flex: none; }
     .dot.off { background: var(--red); box-shadow: 0 0 0 4px #faeaea; }
-    .status-title { font-size: 20px; color: var(--green); font-weight: 700; }
+    .status-title { font-size: 18px; color: var(--green); font-weight: 700; }
     .status-title.off { color: var(--red); }
-    .metric { padding-left: 30px; border-left: 1px solid var(--line); min-width: 0; }
-    .metric label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 9px; }
+    .metric { padding-left: 20px; border-left: 1px solid var(--line); min-width: 0; }
+    .metric label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
     .metric strong, .metric a { display: block; color: var(--ink); font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .metric a { color: var(--blue); text-decoration: none; }
-    .workspace { display: grid; grid-template-columns: 1.05fr 1fr; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .metric a:hover { text-decoration: underline; }
+    .metric-hint { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .status-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--line); background: #fafbfd; }
+    .status-actions .pid-info { margin-left: auto; color: var(--muted); font-size: 12px; }
+    .workspace { background: var(--white); display: grid; grid-template-columns: 1.05fr 1fr; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .pane { min-width: 0; }
     .pane + .pane { border-left: 1px solid var(--line); }
-    .section { padding: 19px 30px 22px; }
+    .section { padding: 20px 26px 22px; scroll-margin-top: 76px; }
     .section + .section { border-top: 1px solid var(--line); }
-    h2 { font-size: 18px; margin: 0 0 20px; letter-spacing: -.01em; }
-    .field { display: grid; grid-template-columns: 135px 1fr; align-items: center; gap: 15px; margin: 0 0 14px; }
-    .field > label { font-size: 14px; font-weight: 600; }
-    input, select { width: 100%; height: 40px; border: 1px solid #ccd3dd; border-radius: var(--radius); padding: 0 12px; color: var(--ink); background: #fff; outline: none; font-size: 14px; }
-    input:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(47,111,237,.12); }
-    input::placeholder { color: #a0a9b5; }
-    .route-help, .password-help { grid-column: 2; margin: -7px 0 2px; color: var(--muted); font-size: 12px; line-height: 1.5; }
-    .switch-row { display: grid; grid-template-columns: 135px 50px 1fr; gap: 15px; align-items: center; min-height: 41px; }
+    h2 { font-size: 16px; margin: 0 0 18px; letter-spacing: -.01em; color: var(--navy); }
+    .field { display: grid; grid-template-columns: 132px 1fr; align-items: start; gap: 8px 14px; margin: 0 0 14px; }
+    .field > label { font-size: 14px; font-weight: 600; padding-top: 9px; }
+    .field-control { min-width: 0; }
+    .input-group { display: flex; gap: 8px; align-items: stretch; }
+    .input-group input { flex: 1; min-width: 0; }
+    input:not([type="checkbox"]), select { width: 100%; height: 40px; border: 1px solid #8a96a6; border-radius: var(--radius); padding: 0 12px; color: var(--ink); background: #fff; outline: none; font-size: 14px; }
+    input:not([type="checkbox"]):focus-visible, select:focus-visible { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(47,111,237,.18); }
+    input:user-invalid { border-color: var(--red); }
+    input:disabled, select:disabled { background: var(--soft); color: var(--muted); cursor: not-allowed; }
+    input::placeholder { color: #8c96a4; }
+    .field-help { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .field-help-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 5px; }
+    .field-help-row .field-help { margin-top: 0; }
+    .link-btn { border: 0; background: transparent; color: var(--red); padding: 0; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .link-btn:hover { text-decoration: underline; }
+    .link-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 3px; }
+    .icon-btn { width: 40px; height: 40px; flex: none; border: 1px solid #8a96a6; border-radius: var(--radius); background: #fff; color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 0; }
+    .icon-btn:hover { background: var(--soft); color: var(--ink); }
+    .icon-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+    .icon-btn .icon-eye-off { display: none; }
+    .icon-btn[aria-pressed="true"] .icon-eye { display: none; }
+    .icon-btn[aria-pressed="true"] .icon-eye-off { display: block; }
+    .switch-row { display: grid; grid-template-columns: 132px 46px 1fr; gap: 6px 14px; align-items: center; min-height: 38px; margin-bottom: 6px; }
     .switch-row > label:first-child { font-size: 14px; font-weight: 600; }
-    .switch-row small { color: var(--muted); line-height: 1.4; }
-    .switch { position: relative; width: 44px; height: 24px; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; inset: 0; background: #b8bec7; border-radius: 30px; cursor: pointer; transition: .18s ease; }
-    .slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; border-radius: 50%; background: white; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: .18s ease; }
+    .switch-row small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .switch-row small.warn { color: var(--amber); }
+    .switch { position: relative; width: 44px; height: 24px; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .slider { position: absolute; inset: 0; background: #94a0b0; border-radius: 30px; cursor: pointer; transition: .18s ease; }
+    .slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: .18s ease; }
     .switch input:checked + .slider { background: var(--blue); }
     .switch input:checked + .slider::before { transform: translateX(20px); }
-    .switch input:focus-visible + .slider { box-shadow: 0 0 0 3px rgba(47,111,237,.18); }
-    .actions { border: 1px solid var(--line); border-top: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 18px; }
-    .button { border: 1px solid #cbd2dc; background: #fff; color: var(--ink); height: 39px; padding: 0 20px; border-radius: var(--radius); cursor: pointer; font-weight: 600; font-size: 14px; }
+    .switch input:disabled + .slider { opacity: .45; cursor: not-allowed; }
+    .switch input:focus-visible + .slider { box-shadow: 0 0 0 3px rgba(47,111,237,.25); }
+    .subsection-title { font-size: 13px; font-weight: 700; color: var(--muted); margin: 18px 0 10px; padding-top: 12px; border-top: 1px dashed var(--line); }
+    .actions { background: var(--white); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); min-height: 62px; display: flex; align-items: center; gap: 10px; padding: 10px 20px; flex-wrap: wrap; }
+    .button { border: 1px solid #9aa5b4; background: #fff; color: var(--ink); height: 38px; padding: 0 16px; border-radius: var(--radius); cursor: pointer; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
     .button:hover { background: var(--soft); }
+    .button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
     .button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
     .button.primary:hover { background: var(--blue-dark); }
+    .button.danger { color: var(--red); border-color: #e5a3a3; }
+    .button.danger:hover { background: #fef2f2; }
+    .button.sm { height: 32px; padding: 0 12px; font-size: 13px; }
     .button:disabled { opacity: .55; cursor: wait; }
     .save-note { margin-left: auto; color: var(--muted); font-size: 12px; }
     .toast { color: var(--green); font-size: 13px; font-weight: 600; }
     .toast.error { color: var(--red); }
-    .logs { border: 1px solid var(--line); border-radius: var(--radius); margin-top: 12px; overflow: hidden; }
-    .logs-head { height: 45px; display: flex; align-items: center; padding: 0 18px; border-bottom: 1px solid var(--line); }
-    .logs-head h2 { font-size: 14px; margin: 0; }
-    .logs-head button { margin-left: auto; border: 0; background: transparent; color: var(--blue); cursor: pointer; font-size: 13px; }
-    .log-list { max-height: 175px; overflow: auto; }
-    .log-row { display: grid; grid-template-columns: 155px 70px 1fr; min-height: 38px; align-items: center; gap: 10px; padding: 6px 18px; border-bottom: 1px solid #edf0f4; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .logs { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); margin-top: 12px; overflow: hidden; scroll-margin-top: 76px; }
+    .logs-head { min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .logs-head h2 { font-size: 14px; margin: 0; color: var(--ink); }
+    .logs-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .logs-tools select { width: auto; height: 32px; padding: 0 10px; font-size: 13px; }
+    .log-list { max-height: 220px; overflow: auto; }
+    .log-list.expanded { max-height: 480px; }
+    .log-row { display: grid; grid-template-columns: 155px 62px 1fr; min-height: 36px; align-items: center; gap: 10px; padding: 6px 18px; border-bottom: 1px solid #edf0f4; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-word; }
     .log-row:last-child { border-bottom: 0; }
     .level { font-family: inherit; font-weight: 700; color: var(--green); }
     .level.error { color: var(--red); }
-    .empty { padding: 28px; color: var(--muted); text-align: center; font-size: 13px; }
-    .mobile-title { display: none; }
-    @media (max-width: 980px) {
-      .shell { grid-template-columns: 72px 1fr; }
+    .level.log { color: var(--blue); }
+    .empty { padding: 26px; color: var(--muted); text-align: center; font-size: 13px; }
+
+    dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 36px); box-shadow: 0 20px 50px rgba(8,38,63,.22); color: var(--ink); background: var(--white); }
+    dialog[open] { display: flex; flex-direction: column; }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgba(8, 38, 63, .42); backdrop-filter: blur(2px); }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    .dialog-head h1 { font-size: 16px; margin: 0; color: var(--navy); }
+    .dialog-body { padding: 16px 20px; overflow: auto; flex: 1; min-height: 0; }
+    .dialog-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--line); background: #fafbfd; }
+    .dir-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .dir-path { flex: 1; min-width: 180px; padding: 7px 10px; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dir-hidden-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+    .dir-list { border: 1px solid var(--line); border-radius: var(--radius); max-height: 300px; overflow: auto; }
+    .dir-item { width: 100%; border: 0; border-bottom: 1px solid #edf0f4; background: #fff; text-align: left; padding: 10px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--ink); font-size: 14px; }
+    .dir-item:last-child { border-bottom: 0; }
+    .dir-item:hover { background: var(--soft); }
+    .dir-item:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+    .dir-item svg { width: 18px; height: 18px; color: var(--blue); flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
+    .about-list { display: grid; gap: 10px; margin: 0; font-size: 14px; line-height: 1.55; }
+    .about-kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid #edf0f4; }
+    .about-kv dt { color: var(--muted); font-weight: 600; }
+    .about-kv dd { margin: 0; }
+    .about-kv a { color: var(--blue); text-decoration: none; }
+    .about-kv a:hover { text-decoration: underline; }
+
+    @media (max-width: 1020px) {
+      .shell, .shell.sidebar-collapsed { grid-template-columns: 68px 1fr; }
       .sidebar { padding-inline: 7px; }
+      .brand span, .nav span { display: none; }
       .nav button { justify-content: center; padding-inline: 0; }
-      .nav span { display: none; }
-      .status { grid-template-columns: 1.2fr 1.2fr 1fr; padding-inline: 22px; }
-      .status .metric:last-child { display: none; }
+      .status-grid { grid-template-columns: 1.2fr 1.4fr 1fr; padding-inline: 20px; }
+      .status-grid .metric:nth-child(n+4) { display: none; }
       .workspace { grid-template-columns: 1fr; }
       .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
     }
     @media (max-width: 680px) {
-      .shell { display: block; }
-      .sidebar { position: fixed; z-index: 20; bottom: 0; top: auto; width: 100%; height: 58px; padding: 5px 7px; flex-direction: row; }
+      .shell, .shell.sidebar-collapsed { display: block; }
+      .sidebar { position: fixed; z-index: 20; bottom: 0; top: auto; width: 100%; height: 58px; padding: 5px 6px; flex-direction: row; }
       .brand, .nav-bottom { display: none; }
-      .nav { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; gap: 2px; }
+      .nav { display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; gap: 2px; }
       .nav button { padding: 6px; }
-      .topbar { height: 56px; padding-inline: 18px; }
-      .top-meta, .menu { display: none; }
+      .topbar { height: 54px; padding-inline: 14px; }
+      .top-meta, .menu-btn { display: none; }
       main { padding: 10px 10px 76px; }
-      .status { grid-template-columns: 1fr; gap: 14px; padding: 18px; }
-      .metric { border-left: 0; border-top: 1px solid var(--line); padding: 13px 0 0; }
-      .status .metric:nth-last-child(-n+2) { display: none; }
-      .section { padding: 18px 16px; }
-      .field { grid-template-columns: 1fr; gap: 7px; }
-      .route-help, .password-help { grid-column: 1; margin-top: -2px; }
-      .switch-row { grid-template-columns: 1fr 44px; gap: 10px; margin-bottom: 5px; }
+      .status-grid { grid-template-columns: 1fr; gap: 12px; padding: 16px; }
+      .metric { border-left: 0; border-top: 1px solid var(--line); padding: 10px 0 0; }
+      .status-grid .metric:nth-child(n+4) { display: block; }
+      .status-actions { padding: 10px 16px; }
+      .status-actions .pid-info { flex-basis: 100%; margin-left: 0; }
+      .section { padding: 16px; }
+      .field { grid-template-columns: 1fr; gap: 6px; }
+      .field > label { padding-top: 0; }
+      .switch-row { grid-template-columns: 1fr 44px; gap: 4px 10px; }
       .switch-row small { grid-column: 1 / -1; }
-      .actions { flex-wrap: wrap; }
       .save-note { flex-basis: 100%; margin-left: 0; }
       .log-row { grid-template-columns: 1fr; gap: 2px; }
       .log-row time { color: var(--muted); }
+      .about-kv { grid-template-columns: 1fr; gap: 2px; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
-  <div class="shell">
+  <div class="shell" id="shell">
     <aside class="sidebar" aria-label="主导航">
-      <div class="brand" aria-label="Miniserve"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor"><path d="M6 12a4 4 0 0 1 4-4h10l5 6h13a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V12Z"/><path d="M7 24h34M14 33h11"/></svg></div>
+      <div class="brand" aria-label="Miniserve">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor"><path d="M6 12a4 4 0 0 1 4-4h10l5 6h13a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V12Z"/><path d="M7 24h34M14 33h11"/></svg>
+        <span>Miniserve</span>
+      </div>
       <nav class="nav">
-        <button class="active" data-target="top"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9H6v-9"/><path d="M9 20v-6h6v6"/></svg><span>概览</span></button>
-        <button data-target="sharing"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></svg><span>共享设置</span></button>
-        <button data-target="access"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"/></svg><span>访问控制</span></button>
-        <button data-target="appearance"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.7 6.3l12.6 11.4M18.3 6.3 5.7 17.7"/></svg><span>外观与列表</span></button>
-        <button data-target="logs"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg><span>日志</span></button>
+        <button type="button" class="active" data-target="top"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9H6v-9"/><path d="M9 20v-6h6v6"/></svg><span>概览</span></button>
+        <button type="button" data-target="sharing"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></svg><span>共享设置</span></button>
+        <button type="button" data-target="access"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"/></svg><span>访问控制</span></button>
+        <button type="button" data-target="appearance"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.7 6.3l12.6 11.4M18.3 6.3 5.7 17.7"/></svg><span>外观与列表</span></button>
+        <button type="button" data-target="advanced"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="3"/></svg><span>协议与高级</span></button>
+        <button type="button" data-target="logs"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg><span>日志</span></button>
       </nav>
-      <nav class="nav nav-bottom"><button data-target="top"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.1M12 11v6"/></svg><span>关于</span></button></nav>
+      <nav class="nav nav-bottom">
+        <button type="button" id="open-about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.1M12 11v6"/></svg><span>关于</span></button>
+      </nav>
     </aside>
     <div class="content" id="top">
-      <header class="topbar"><span class="menu"><i></i><i></i><i></i></span><h1>Miniserve 控制台</h1><span class="top-meta">QNAP x86_64 · 管理端口 8090</span></header>
+      <header class="topbar">
+        <button type="button" id="menu-toggle" class="menu-btn" aria-label="折叠或展开导航栏" aria-expanded="true">
+          <span class="menu-icon"><i></i><i></i><i></i></span>
+        </button>
+        <h1>Miniserve 控制台</h1>
+        <span class="top-meta">QNAP x86_64 · QTS 代理 /miniserve/</span>
+      </header>
       <main>
+        <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
         <section class="status" aria-label="服务状态">
-          <div class="status-primary"><span id="status-dot" class="dot off"></span><span id="status-title" class="status-title off">正在连接</span></div>
-          <div class="metric"><label>服务地址</label><a id="service-url" href="#" target="_blank" rel="noopener">—</a></div>
-          <div class="metric"><label>启动时间</label><strong id="started-at">—</strong></div>
-          <div class="metric"><label>版本</label><strong id="version">miniserve —</strong></div>
-          <div class="metric"><label>运行时间</label><strong id="uptime">—</strong></div>
+          <div class="status-grid">
+            <div class="status-primary">
+              <span id="status-dot" class="dot off"></span>
+              <span id="status-title" class="status-title off">正在连接</span>
+            </div>
+            <div class="metric">
+              <label>服务地址</label>
+              <a id="service-url" href="#" target="_blank" rel="noopener">—</a>
+              <span id="service-url-hint" class="metric-hint" hidden></span>
+            </div>
+            <div class="metric"><label>启动时间</label><strong id="started-at">—</strong></div>
+            <div class="metric"><label>版本</label><strong id="version">miniserve —</strong></div>
+            <div class="metric"><label>运行时间</label><strong id="uptime">—</strong></div>
+          </div>
+          <div class="status-actions">
+            <a id="open-share" class="button sm primary" href="#" target="_blank" rel="noopener">打开共享</a>
+            <button id="toggle-service" class="button sm" type="button">停止服务</button>
+            <button id="restart-service" class="button sm" type="button">重启服务</button>
+            <span id="pid-info" class="pid-info">PID —</span>
+          </div>
         </section>
 
-        <form id="config-form">
+        <form id="config-form" aria-label="Miniserve 服务配置">
           <div class="workspace">
             <div class="pane">
-              <section class="section" id="sharing"><h2>共享设置</h2>
-                <div class="field"><label for="share_dir">共享目录</label><input id="share_dir" name="share_dir" required placeholder="/share/Public"></div>
-                <div class="field"><label for="listen_address">监听地址</label><select id="listen_address" name="listen_address"><option value="0.0.0.0">0.0.0.0（所有 IPv4 接口）</option><option value="::">::（所有 IPv6 接口）</option><option value="127.0.0.1">127.0.0.1（仅本机）</option></select></div>
-                <div class="field"><label for="port">服务端口</label><input id="port" name="port" type="number" min="1" max="65535" required></div>
-                <div class="field"><label for="title">页面标题</label><input id="title" name="title" maxlength="100"></div>
-                <div class="field"><label for="route_prefix">路由前缀</label><input id="route_prefix" name="route_prefix" placeholder="/files"><p class="route-help">可选；为空时从根路径访问，以 / 开头。</p></div>
+              <section class="section" id="sharing">
+                <h2>共享设置</h2>
+                <div class="field">
+                  <label for="share_dir">共享目录</label>
+                  <div class="field-control">
+                    <div class="input-group">
+                      <input id="share_dir" name="share_dir" required placeholder="/share/Public" autocorrect="off" autocapitalize="none" spellcheck="false">
+                      <button id="browse-dir" class="button" type="button">浏览…</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="listen_address">监听地址</label>
+                  <div class="field-control">
+                    <select id="listen_address" name="listen_address">
+                      <option value="0.0.0.0">0.0.0.0（所有 IPv4 接口）</option>
+                      <option value="::">::（所有 IPv6 接口）</option>
+                      <option value="127.0.0.1">127.0.0.1（仅本机）</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="port">服务端口</label>
+                  <div class="field-control">
+                    <input id="port" name="port" type="number" min="1" max="65535" required inputmode="numeric">
+                    <p class="field-help">范围 1-65535；管理端口 8090 不可占用。</p>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="title">页面标题</label>
+                  <div class="field-control">
+                    <input id="title" name="title" maxlength="100">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="route_prefix">路由前缀</label>
+                  <div class="field-control">
+                    <input id="route_prefix" name="route_prefix" placeholder="/files" autocorrect="off" autocapitalize="none" spellcheck="false">
+                    <p class="field-help">可选；留空或填写 / 表示根路径，子路径以单个 / 开头。</p>
+                  </div>
+                </div>
+
+                <div class="subsection-title">文件与目录操作</div>
                 <div class="switch-row"><label for="upload">允许上传</label><label class="switch"><input id="upload" name="upload" type="checkbox"><span class="slider"></span></label><small>允许用户上传文件到共享目录</small></div>
                 <div class="switch-row"><label for="mkdir">允许创建目录</label><label class="switch"><input id="mkdir" name="mkdir" type="checkbox"><span class="slider"></span></label><small>需要同时启用文件上传</small></div>
+                <div class="switch-row"><label for="pastebin">启用文本快贴</label><label class="switch"><input id="pastebin" name="pastebin" type="checkbox"><span class="slider"></span></label><small>允许在线创建纯文本文件，需同时启用上传</small></div>
+                <div class="field" style="margin-top:10px;">
+                  <label for="on_duplicate_files">重名文件策略</label>
+                  <div class="field-control">
+                    <select id="on_duplicate_files" name="on_duplicate_files">
+                      <option value="error">报错拒绝（最安全）</option>
+                      <option value="rename">自动重命名</option>
+                      <option value="overwrite">覆盖已有文件</option>
+                    </select>
+                    <p class="field-help">上传同名文件时的处理方式（仅启用上传后生效）。</p>
+                  </div>
+                </div>
+                <div class="switch-row"><label for="rm_files">允许删除文件</label><label class="switch"><input id="rm_files" name="rm_files" type="checkbox"><span class="slider"></span></label><small class="warn">高风险：允许访问者删除共享目录中的文件与目录</small></div>
                 <div class="switch-row"><label for="hidden">显示隐藏文件</label><label class="switch"><input id="hidden" name="hidden" type="checkbox"><span class="slider"></span></label><small>显示以 . 开头的文件和目录</small></div>
                 <div class="switch-row"><label for="follow_symlinks">跟随符号链接</label><label class="switch"><input id="follow_symlinks" name="follow_symlinks" type="checkbox"><span class="slider"></span></label><small>关闭更安全，可防止访问共享目录之外的目标</small></div>
+                <div class="switch-row"><label for="show_symlink_info">显示符号链接目标</label><label class="switch"><input id="show_symlink_info" name="show_symlink_info" type="checkbox"><span class="slider"></span></label><small>需先开启“跟随符号链接”</small></div>
               </section>
             </div>
+
             <div class="pane">
-              <section class="section" id="access"><h2>文件共享访问控制</h2>
-                <div class="field"><label for="username">用户名</label><input id="username" name="username" autocomplete="username" placeholder="留空表示不启用认证"><p class="password-help">清空用户名并保存可关闭访问认证。</p></div>
-                <div class="field"><label for="password">密码</label><input id="password" name="password" type="password" autocomplete="new-password" placeholder="未设置"><p id="password-help" class="password-help">保存时留空会保留现有密码。</p></div>
+              <section class="section" id="access">
+                <h2>文件共享访问控制</h2>
+                <div class="field">
+                  <label for="username">用户名</label>
+                  <div class="field-control">
+                    <input id="username" name="username" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="留空表示不启用认证">
+                    <p class="field-help">控制台已复用 QTS 管理员登录鉴权，此处仅保护文件共享服务。</p>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="password">密码</label>
+                  <div class="field-control">
+                    <div class="input-group">
+                      <input id="password" name="password" type="password" autocomplete="new-password" maxlength="255" placeholder="未设置" aria-describedby="password-help">
+                      <button id="toggle-password" class="icon-btn" type="button" aria-pressed="false" aria-label="显示密码" aria-describedby="toggle-pw-warning">
+                        <svg class="icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="icon-eye-off" viewBox="0 0 24 24"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.1-5.9M9.9 5.2A9.9 9.9 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                      </button>
+                    </div>
+                    <span id="toggle-pw-warning" class="visually-hidden">注意：将在屏幕上以明文显示输入的密码。</span>
+                    <div class="field-help-row">
+                      <p id="password-help" class="field-help">填写用户名和密码可启用 HTTP Basic 认证。</p>
+                      <button id="clear-auth" class="link-btn" type="button" hidden>清空认证</button>
+                    </div>
+                  </div>
+                </div>
               </section>
-              <section class="section" id="appearance"><h2>外观与列表</h2>
-                <div class="field"><label for="color_scheme">主题风格</label><select id="color_scheme" name="color_scheme"><option value="squirrel">Squirrel（明亮）</option><option value="archlinux">Arch Linux</option><option value="ayu-dark">Ayu Dark</option><option value="zenburn">Zenburn</option><option value="monokai">Monokai</option></select></div>
-                <div class="field"><label for="sorting_method">默认排序</label><select id="sorting_method" name="sorting_method"><option value="name">按名称</option><option value="date">按修改日期</option><option value="size">按文件大小</option></select></div>
-                <div class="field"><label for="sorting_order">排序方向</label><select id="sorting_order" name="sorting_order"><option value="asc">升序</option><option value="desc">降序</option></select></div>
-                <div class="field"><label for="index_file">索引文件</label><input id="index_file" name="index_file" placeholder="例如 index.html"></div>
+
+              <section class="section" id="appearance">
+                <h2>外观与列表</h2>
+                <div class="field">
+                  <label for="color_scheme">浅色主题</label>
+                  <div class="field-control">
+                    <select id="color_scheme" name="color_scheme">
+                      <option value="squirrel">Squirrel（明亮）</option>
+                      <option value="archlinux">Arch Linux</option>
+                      <option value="ayu-dark">Ayu Dark</option>
+                      <option value="zenburn">Zenburn</option>
+                      <option value="monokai">Monokai</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="color_scheme_dark">深色主题</label>
+                  <div class="field-control">
+                    <select id="color_scheme_dark" name="color_scheme_dark">
+                      <option value="same">跟随浅色主题</option>
+                      <option value="ayu-dark">Ayu Dark</option>
+                      <option value="archlinux">Arch Linux</option>
+                      <option value="zenburn">Zenburn</option>
+                      <option value="monokai">Monokai</option>
+                      <option value="squirrel">Squirrel（明亮）</option>
+                    </select>
+                    <p class="field-help">用于浏览器/系统处于深色模式时的自动配色。</p>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="sorting_method">默认排序</label>
+                  <div class="field-control">
+                    <select id="sorting_method" name="sorting_method">
+                      <option value="name">按名称</option>
+                      <option value="date">按修改日期</option>
+                      <option value="size">按文件大小</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="sorting_order">排序方向</label>
+                  <div class="field-control">
+                    <select id="sorting_order" name="sorting_order">
+                      <option value="asc">升序</option>
+                      <option value="desc">降序</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="size_display">文件大小显示</label>
+                  <div class="field-control">
+                    <select id="size_display" name="size_display">
+                      <option value="human">易读格式（如 1.2 MiB）</option>
+                      <option value="exact">精确字节数</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="index_file">索引文件</label>
+                  <div class="field-control">
+                    <input id="index_file" name="index_file" placeholder="例如 index.html" autocorrect="off" autocapitalize="none" spellcheck="false">
+                  </div>
+                </div>
+                <div class="switch-row"><label for="dirs_first">目录优先排列</label><label class="switch"><input id="dirs_first" name="dirs_first" type="checkbox"><span class="slider"></span></label><small>文件列表中始终将目录显示在文件前面</small></div>
+                <div class="switch-row"><label for="directory_size">计算目录大小</label><label class="switch"><input id="directory_size" name="directory_size" type="checkbox"><span class="slider"></span></label><small>递归统计目录大小，可能增加磁盘 I/O 开销</small></div>
                 <div class="switch-row"><label for="pretty_urls">启用美观 URL</label><label class="switch"><input id="pretty_urls" name="pretty_urls" type="checkbox"><span class="slider"></span></label><small>请求 /about 时尝试返回 about.html</small></div>
+                <div class="switch-row"><label for="spa">单页应用（SPA）</label><label class="switch"><input id="spa" name="spa" type="checkbox"><span class="slider"></span></label><small>未命中文件时回退返回索引文件，需先填写索引文件</small></div>
+                <div class="switch-row"><label for="disable_indexing">禁用目录列表</label><label class="switch"><input id="disable_indexing" name="disable_indexing" type="checkbox"><span class="slider"></span></label><small>禁止浏览目录列表，仅允许直接下载或访问索引文件</small></div>
+                <div class="switch-row"><label for="qrcode">显示二维码</label><label class="switch"><input id="qrcode" name="qrcode" type="checkbox"><span class="slider"></span></label><small>在页面顶部展示当前地址的二维码</small></div>
+                <div class="switch-row"><label for="readme">渲染 README.md</label><label class="switch"><input id="readme" name="readme" type="checkbox"><span class="slider"></span></label><small>在目录页下方自动渲染该目录的 README.md</small></div>
+              </section>
+
+              <section class="section" id="advanced">
+                <h2>打包下载、协议与性能</h2>
+                <div class="field">
+                  <label for="workers">工作线程数</label>
+                  <div class="field-control">
+                    <input id="workers" name="workers" type="number" min="1" max="32" required inputmode="numeric">
+                    <p class="field-help">默认 4，范围 1-32。</p>
+                  </div>
+                </div>
+                <div class="switch-row"><label for="enable_zip">允许 ZIP 下载</label><label class="switch"><input id="enable_zip" name="enable_zip" type="checkbox"><span class="slider"></span></label><small class="warn">打包大目录可能占用较多内存</small></div>
+                <div class="switch-row"><label for="enable_tar_gz">允许 TAR.GZ 下载</label><label class="switch"><input id="enable_tar_gz" name="enable_tar_gz" type="checkbox"><span class="slider"></span></label><small>流式压缩打包下载目录</small></div>
+                <div class="switch-row"><label for="enable_tar">允许 TAR 下载</label><label class="switch"><input id="enable_tar" name="enable_tar" type="checkbox"><span class="slider"></span></label><small>无压缩打包下载目录</small></div>
+                <div class="switch-row"><label for="enable_webdav">启用只读 WebDAV</label><label class="switch"><input id="enable_webdav" name="enable_webdav" type="checkbox"><span class="slider"></span></label><small>支持 PROPFIND 只读挂载访问</small></div>
+                <div class="switch-row"><label for="compress_response">HTTP 响应压缩</label><label class="switch"><input id="compress_response" name="compress_response" type="checkbox"><span class="slider"></span></label><small>节省带宽，但会增加 CPU 开销</small></div>
+                <div class="switch-row"><label for="show_wget_footer">显示 wget 命令</label><label class="switch"><input id="show_wget_footer" name="show_wget_footer" type="checkbox"><span class="slider"></span></label><small>在页脚提供递归下载目录的 wget 命令</small></div>
+                <div class="switch-row"><label for="hide_version_footer">隐藏版本页脚</label><label class="switch"><input id="hide_version_footer" name="hide_version_footer" type="checkbox"><span class="slider"></span></label><small>不在共享页面底部显示 Miniserve 版本号</small></div>
+                <div class="switch-row"><label for="hide_theme_selector">隐藏主题选择器</label><label class="switch"><input id="hide_theme_selector" name="hide_theme_selector" type="checkbox"><span class="slider"></span></label><small>禁止访问者在网页端切换配色主题</small></div>
               </section>
             </div>
           </div>
+
           <div class="actions">
             <button id="save" class="button primary" type="submit">保存并重启</button>
             <button id="reset" class="button" type="button">重置</button>
             <span id="toast" class="toast" role="status" aria-live="polite"></span>
-            <span class="save-note">配置保存在应用私有目录，权限为 0600。</span>
+            <span class="save-note">配置与凭据权限 0600，上传临时目录置于应用私有目录以保护 QTS /tmp。</span>
           </div>
         </form>
 
-        <section class="logs" id="logs"><div class="logs-head"><h2>运行日志（最近 100 条）</h2><button id="refresh-logs" type="button">刷新</button></div><div id="log-list" class="log-list"><div class="empty">正在读取日志…</div></div></section>
+        <section class="logs" id="logs">
+          <div class="logs-head">
+            <h2>运行日志（最近 100 条）</h2>
+            <div class="logs-tools">
+              <select id="log-filter" aria-label="日志级别筛选">
+                <option value="ALL">全部级别</option>
+                <option value="ERROR">ERROR</option>
+                <option value="INFO">INFO</option>
+                <option value="LOG">LOG</option>
+              </select>
+              <button id="toggle-logs" class="button sm" type="button">展开</button>
+              <button id="clear-logs" class="button sm" type="button">清空</button>
+              <button id="refresh-logs" class="button sm" type="button">刷新</button>
+            </div>
+          </div>
+          <div id="log-list" class="log-list"><div class="empty">正在读取日志…</div></div>
+        </section>
       </main>
     </div>
   </div>
+
+  <dialog id="dir-dialog" closedby="any" aria-labelledby="dir-dialog-title">
+    <div class="dialog-head">
+      <h1 id="dir-dialog-title">选择共享目录</h1>
+      <button type="button" id="dir-close" class="button sm">关闭</button>
+    </div>
+    <div class="dialog-body">
+      <div class="dir-toolbar">
+        <button type="button" id="dir-up" class="button sm">上一级</button>
+        <div id="dir-current" class="dir-path">/share</div>
+        <label class="dir-hidden-label"><input type="checkbox" id="dir-show-hidden">显示隐藏目录</label>
+      </div>
+      <div id="dir-entries" class="dir-list"><div class="empty">正在加载目录…</div></div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" id="dir-cancel" class="button">取消</button>
+      <button type="button" id="dir-select" class="button primary">选择当前目录</button>
+    </div>
+  </dialog>
+
+  <dialog id="about-dialog" closedby="any" aria-labelledby="about-dialog-title">
+    <div class="dialog-head">
+      <h1 id="about-dialog-title">关于 Miniserve for QNAP</h1>
+      <button type="button" id="about-close" class="button sm">关闭</button>
+    </div>
+    <div class="dialog-body">
+      <dl class="about-list">
+        <div class="about-kv"><dt>QPKG 版本</dt><dd id="about-manager-version">—</dd></div>
+        <div class="about-kv"><dt>Miniserve 内核</dt><dd id="about-miniserve-version">—</dd></div>
+        <div class="about-kv"><dt>鉴权方式</dt><dd>纯 QTS 管理员会话（NAS_SID）+ CSRF 请求标记校验，无独立后台密码。</dd></div>
+        <div class="about-kv"><dt>代理路径</dt><dd>通过 QTS HTTP 代理挂载于 <code>/miniserve/</code>，后端仅监听 <code>127.0.0.1:8090</code>。</dd></div>
+        <div class="about-kv"><dt>上传临时目录</dt><dd>启用上传时自动将临时文件重定向至应用私有目录 <code>var/upload-tmp</code>，避免占满 QTS <code>/tmp</code> 内存盘。</dd></div>
+        <div class="about-kv"><dt>开源许可</dt><dd>MIT License · <a href="https://github.com/ng-life/miniserve-qnap" target="_blank" rel="noopener">miniserve-qnap</a> · <a href="https://github.com/svenstaro/miniserve" target="_blank" rel="noopener">svenstaro/miniserve</a></dd></div>
+      </dl>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" id="about-ok" class="button primary">知道了</button>
+    </div>
+  </dialog>
+
   <script>
-    const fields = ["share_dir","listen_address","port","title","route_prefix","upload","mkdir","hidden","follow_symlinks","username","password","color_scheme","sorting_method","sorting_order","index_file","pretty_urls"];
+    const fields = [
+      "share_dir","listen_address","port","title","route_prefix",
+      "upload","mkdir","rm_files","on_duplicate_files","pastebin","hidden","follow_symlinks","show_symlink_info",
+      "username","password",
+      "color_scheme","color_scheme_dark","sorting_method","sorting_order","size_display","index_file",
+      "dirs_first","directory_size","pretty_urls","spa","disable_indexing","qrcode","readme",
+      "workers","enable_zip","enable_tar_gz","enable_tar","enable_webdav","compress_response",
+      "show_wget_footer","hide_version_footer","hide_theme_selector"
+    ];
     let loadedConfig = null;
+    let lastStatus = null;
+    let lastLogs = [];
+    let currentBrowsePath = "/share";
+    let parentBrowsePath = null;
     const $ = id => document.getElementById(id);
     const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    function setForm(config, passwordSet) {
+
+    function buildServiceHref(data) {
+      const cfg = data.config || {};
+      const host = cfg.listen_address === "0.0.0.0" || cfg.listen_address === "::"
+        ? (location.hostname.includes(":") && !location.hostname.startsWith("[") ? `[${location.hostname}]` : location.hostname)
+        : (cfg.listen_address.includes(":") && !cfg.listen_address.startsWith("[") ? `[${cfg.listen_address}]` : cfg.listen_address);
+      return `http://${host}:${cfg.port || 18080}${cfg.route_prefix || ""}`;
+    }
+
+    function syncListenOptions(interfaces, selectedValue) {
+      const select = $("listen_address");
+      if (!select || typeof document.createElement !== "function") return;
+      const preset = [
+        ["0.0.0.0", "0.0.0.0（所有 IPv4 接口）"],
+        ["::", "::（所有 IPv6 接口）"],
+        ["127.0.0.1", "127.0.0.1（仅本机）"]
+      ];
+      const seen = new Set(preset.map(item => item[0]));
+      const options = [...preset];
+      for (const ip of (interfaces || [])) {
+        if (!seen.has(ip)) {
+          seen.add(ip);
+          options.push([ip, `${ip}（NAS 网卡）`]);
+        }
+      }
+      if (selectedValue && !seen.has(selectedValue)) {
+        options.push([selectedValue, `${selectedValue}（当前配置）`]);
+      }
+      select.innerHTML = options.map(([val, label]) => `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`).join("");
+      if (selectedValue) select.value = selectedValue;
+    }
+
+    function setForm(config, passwordSet, interfaces) {
       loadedConfig = {...config};
+      syncListenOptions(interfaces || (lastStatus && lastStatus.network_interfaces) || [], config.listen_address);
       for (const name of fields) {
         const element = $(name);
         if (!element) continue;
@@ -199,86 +560,307 @@
         else element.value = config[name] ?? "";
       }
       $("password").value = "";
+      $("password").type = "password";
+      $("toggle-password").setAttribute("aria-pressed", "false");
+      $("toggle-password").setAttribute("aria-label", "显示密码");
       $("password").placeholder = passwordSet ? "已设置；留空保持不变" : "未设置";
-      $("password-help").textContent = passwordSet ? "密码已设置，保存时留空会保留现有密码。" : "填写用户名和密码可启用 HTTP Basic 认证。";
+      $("password-help").textContent = passwordSet
+        ? "密码已设置，保存时留空会保留现有密码。"
+        : "填写用户名和密码可启用 HTTP Basic 认证。";
+      $("clear-auth").hidden = !passwordSet && !config.username;
       syncDependencies();
     }
+
     function readForm() {
       const config = {};
       for (const name of fields) {
         const element = $(name);
+        if (!element) continue;
         config[name] = element.type === "checkbox" ? element.checked : element.value;
       }
       config.port = Number(config.port);
+      config.workers = Number(config.workers);
       return config;
     }
+
     function syncDependencies() {
-      if (!$("upload").checked) $("mkdir").checked = false;
-      $("mkdir").disabled = !$("upload").checked;
+      const uploadOn = !!$("upload").checked;
+      if (!uploadOn) {
+        $("mkdir").checked = false;
+        $("pastebin").checked = false;
+      }
+      $("mkdir").disabled = !uploadOn;
+      $("pastebin").disabled = !uploadOn;
+      $("on_duplicate_files").disabled = !uploadOn;
+
+      const hasIndex = String($("index_file").value || "").trim().length > 0;
+      if (!hasIndex) $("spa").checked = false;
+      $("spa").disabled = !hasIndex;
+
+      const followOn = !!$("follow_symlinks").checked;
+      if (!followOn) $("show_symlink_info").checked = false;
+      $("show_symlink_info").disabled = !followOn;
     }
+
     function formatTime(timestamp) {
       if (!timestamp) return "—";
       return new Intl.DateTimeFormat("zh-CN", {dateStyle:"medium", timeStyle:"medium"}).format(new Date(timestamp * 1000));
     }
+
     function formatUptime(timestamp) {
       if (!timestamp) return "—";
       const total = Math.max(0, Math.floor(Date.now() / 1000) - timestamp);
       const days = Math.floor(total / 86400), hours = Math.floor(total % 86400 / 3600), minutes = Math.floor(total % 3600 / 60);
       return `${days ? `${days} 天 ` : ""}${hours} 小时 ${minutes} 分钟`;
     }
-    function renderStatus(data, replaceForm = false) {
-      $("status-dot").classList.toggle("off", !data.running);
-      $("status-title").classList.toggle("off", !data.running);
-      $("status-title").textContent = data.running ? "服务运行中" : "服务已停止";
-      $("service-url").textContent = data.service_url;
-      $("service-url").href = data.service_url.replace("NAS-IP", location.hostname);
-      $("started-at").textContent = formatTime(data.started_at);
-      $("version").textContent = `miniserve ${data.miniserve_version}`;
-      $("uptime").textContent = formatUptime(data.started_at);
-      renderLogs(data.logs || []);
-      if (replaceForm || !loadedConfig) setForm(data.config, data.password_set);
-    }
+
     function renderLogs(logs) {
+      lastLogs = logs || [];
       const host = $("log-list");
-      if (!logs.length) { host.innerHTML = '<div class="empty">暂无运行日志</div>'; return; }
-      host.innerHTML = logs.map(line => {
+      const filter = $("log-filter").value || "ALL";
+      const items = lastLogs.map(line => {
         const firstSpace = line.indexOf(" ");
         const timestamp = Number(line.slice(0, firstSpace));
         const message = line.slice(firstSpace + 1);
         const level = message.startsWith("ERROR") ? "ERROR" : message.startsWith("INFO") ? "INFO" : "LOG";
-        return `<div class="log-row"><time>${escapeHtml(formatTime(timestamp))}</time><span class="level ${level === "ERROR" ? "error" : ""}">${level}</span><span>${escapeHtml(message.replace(/^(ERROR|INFO|LOG)\s*/, ""))}</span></div>`;
-      }).join("");
+        return {timestamp, level, message: message.replace(/^(ERROR|INFO|LOG)\s*/, "")};
+      }).filter(item => filter === "ALL" || item.level === filter);
+      if (!items.length) {
+        host.innerHTML = `<div class="empty">${filter === "ALL" ? "暂无运行日志" : `暂无 ${escapeHtml(filter)} 级别日志`}</div>`;
+        return;
+      }
+      host.innerHTML = items.map(item =>
+        `<div class="log-row"><time>${escapeHtml(formatTime(item.timestamp))}</time><span class="level ${item.level === "ERROR" ? "error" : item.level === "LOG" ? "log" : ""}">${item.level}</span><span>${escapeHtml(item.message)}</span></div>`
+      ).join("");
     }
+
+    function renderStatus(data, replaceForm = false) {
+      lastStatus = data;
+      const running = !!data.running;
+      $("status-dot").classList.toggle("off", !running);
+      $("status-title").classList.toggle("off", !running);
+      $("status-title").textContent = running ? "服务运行中" : "服务已停止";
+
+      const href = buildServiceHref(data);
+      $("service-url").textContent = data.service_url;
+      $("service-url").href = href;
+      const isLocalOnly = data.config && (data.config.listen_address === "127.0.0.1" || data.config.listen_address === "::1");
+      $("service-url-hint").hidden = !isLocalOnly;
+      $("service-url-hint").textContent = isLocalOnly ? "（仅 NAS 本机可访问）" : "";
+
+      $("open-share").href = href;
+      $("open-share").hidden = !running;
+      $("toggle-service").textContent = running ? "停止服务" : "启动服务";
+      $("pid-info").textContent = running && data.pid ? `PID ${data.pid}` : "PID —";
+
+      $("started-at").textContent = formatTime(data.started_at);
+      $("version").textContent = `miniserve ${data.miniserve_version} · QPKG v${data.manager_version || "1.1.0"}`;
+      $("uptime").textContent = formatUptime(data.started_at);
+      $("about-manager-version").textContent = `v${data.manager_version || "1.1.0"}`;
+      $("about-miniserve-version").textContent = `v${data.miniserve_version}`;
+
+      const banner = $("error-banner");
+      if (data.last_error) {
+        banner.textContent = data.last_error;
+        banner.hidden = false;
+      } else {
+        banner.textContent = "";
+        banner.hidden = true;
+      }
+
+      renderLogs(data.logs || []);
+      if (replaceForm || !loadedConfig) setForm(data.config, data.password_set, data.network_interfaces);
+    }
+
     function showToast(message, error = false) {
-      const toast = $("toast"); toast.textContent = message; toast.classList.toggle("error", error);
-      clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.textContent = "", 5000);
+      const toast = $("toast");
+      toast.textContent = message;
+      toast.classList.toggle("error", error);
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.textContent = "", 5000);
     }
-    async function request(path, options) {
-      const response = await fetch(`/miniserve/api/${path}`, {credentials:"same-origin", cache:"no-store", ...options});
-      const body = await response.json().catch(() => ({message:`HTTP ${response.status}`}));
+
+    async function request(path, options = {}) {
+      const method = String(options.method || "GET").toUpperCase();
+      const headers = {...(options.headers || {})};
+      if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+        headers["X-Miniserve-QNAP"] = "1";
+      }
+      const response = await fetch(`/miniserve/api/${path}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+        ...options,
+        headers,
+      });
+      const body = await response.json().catch(() => ({message: `HTTP ${response.status}`}));
       if (!response.ok) throw new Error(body.message || `HTTP ${response.status}`);
       return body;
     }
+
     async function refresh(replaceForm = false) {
       try { renderStatus(await request("status"), replaceForm); }
       catch (error) { showToast(`无法连接管理服务：${error.message}`, true); }
     }
-    $("config-form").addEventListener("submit", async event => {
-      event.preventDefault(); $("save").disabled = true; $("save").textContent = "正在保存…";
+
+    async function loadDirBrowser(targetPath) {
+      const entriesEl = $("dir-entries");
+      entriesEl.innerHTML = '<div class="empty">正在加载目录…</div>';
       try {
-        const data = await request("config", {method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(readForm())});
-        renderStatus(data, true); showToast("配置已保存，Miniserve 已重启");
-      } catch (error) { showToast(error.message, true); }
-      finally { $("save").disabled = false; $("save").textContent = "保存并重启"; }
+        const params = new URLSearchParams();
+        if (targetPath) params.set("path", targetPath);
+        if ($("dir-show-hidden").checked) params.set("hidden", "true");
+        const data = await request(`dirs?${params.toString()}`);
+        currentBrowsePath = data.current_path;
+        parentBrowsePath = data.parent_path;
+        $("dir-current").textContent = currentBrowsePath;
+        $("dir-up").disabled = !parentBrowsePath;
+        if (!data.entries || !data.entries.length) {
+          entriesEl.innerHTML = '<div class="empty">该目录下没有子目录</div>';
+          return;
+        }
+        entriesEl.innerHTML = data.entries.map(item =>
+          `<button type="button" class="dir-item" data-path="${escapeHtml(item.path)}"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></svg><span>${escapeHtml(item.name)}</span></button>`
+        ).join("");
+        entriesEl.querySelectorAll(".dir-item").forEach(btn =>
+          btn.addEventListener("click", () => loadDirBrowser(btn.dataset.path))
+        );
+      } catch (error) {
+        entriesEl.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    $("config-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      $("save").disabled = true;
+      $("save").textContent = "正在保存…";
+      try {
+        const data = await request("config", {
+          method: "PUT",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(readForm()),
+        });
+        renderStatus(data, true);
+        showToast("配置已保存，Miniserve 已重启");
+      } catch (error) {
+        showToast(error.message, true);
+        refresh(false);
+      } finally {
+        $("save").disabled = false;
+        $("save").textContent = "保存并重启";
+      }
     });
-    $("reset").addEventListener("click", () => loadedConfig && setForm(loadedConfig, $("password").placeholder.startsWith("已设置")));
+
+    $("reset").addEventListener("click", () => {
+      if (loadedConfig) setForm(loadedConfig, !!(lastStatus && lastStatus.password_set), lastStatus && lastStatus.network_interfaces);
+    });
+
+    $("toggle-service").addEventListener("click", async () => {
+      const action = lastStatus && lastStatus.running ? "stop" : "start";
+      $("toggle-service").disabled = true;
+      try {
+        const data = await request(action, {method: "POST"});
+        renderStatus(data, false);
+        showToast(action === "stop" ? "Miniserve 服务已停止" : "Miniserve 服务已启动");
+      } catch (error) {
+        showToast(error.message, true);
+      } finally {
+        $("toggle-service").disabled = false;
+      }
+    });
+
+    $("restart-service").addEventListener("click", async () => {
+      $("restart-service").disabled = true;
+      try {
+        const data = await request("restart", {method: "POST"});
+        renderStatus(data, false);
+        showToast("Miniserve 服务已重启");
+      } catch (error) {
+        showToast(error.message, true);
+      } finally {
+        $("restart-service").disabled = false;
+      }
+    });
+
+    $("toggle-password").addEventListener("click", () => {
+      const pw = $("password");
+      const show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      $("toggle-password").setAttribute("aria-pressed", show ? "true" : "false");
+      $("toggle-password").setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+    });
+
+    $("clear-auth").addEventListener("click", () => {
+      $("username").value = "";
+      $("password").value = "";
+      $("password").placeholder = "未设置";
+      $("password-help").textContent = "已清空用户名，点击“保存并重启”后将关闭文件共享认证。";
+      $("clear-auth").hidden = true;
+    });
+
+    $("browse-dir").addEventListener("click", () => {
+      const initial = String($("share_dir").value || "").trim() || "/share";
+      $("dir-dialog").showModal();
+      loadDirBrowser(initial);
+    });
+    $("dir-up").addEventListener("click", () => parentBrowsePath && loadDirBrowser(parentBrowsePath));
+    $("dir-show-hidden").addEventListener("change", () => loadDirBrowser(currentBrowsePath));
+    $("dir-select").addEventListener("click", () => {
+      $("share_dir").value = currentBrowsePath;
+      $("dir-dialog").close();
+    });
+    $("dir-cancel").addEventListener("click", () => $("dir-dialog").close());
+    $("dir-close").addEventListener("click", () => $("dir-dialog").close());
+
+    $("open-about").addEventListener("click", () => $("about-dialog").showModal());
+    $("about-close").addEventListener("click", () => $("about-dialog").close());
+    $("about-ok").addEventListener("click", () => $("about-dialog").close());
+
+    $("menu-toggle").addEventListener("click", () => {
+      const collapsed = $("shell").classList.toggle("sidebar-collapsed");
+      $("menu-toggle").setAttribute("aria-expanded", collapsed ? "false" : "true");
+    });
+
     $("upload").addEventListener("change", syncDependencies);
+    $("follow_symlinks").addEventListener("change", syncDependencies);
+    $("index_file").addEventListener("input", syncDependencies);
+
+    $("log-filter").addEventListener("change", () => renderLogs(lastLogs));
+    $("toggle-logs").addEventListener("click", () => {
+      const expanded = $("log-list").classList.toggle("expanded");
+      $("toggle-logs").textContent = expanded ? "收起" : "展开";
+    });
+    $("clear-logs").addEventListener("click", async () => {
+      try {
+        await request("logs/clear", {method: "POST"});
+        renderLogs([]);
+        showToast("日志已清空");
+      } catch (error) {
+        showToast(error.message, true);
+      }
+    });
     $("refresh-logs").addEventListener("click", () => refresh(false));
+
     document.querySelectorAll("[data-target]").forEach(button => button.addEventListener("click", () => {
-      document.querySelectorAll("[data-target]").forEach(item => item.classList.remove("active")); button.classList.add("active");
+      document.querySelectorAll("[data-target]").forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
       $(button.dataset.target)?.scrollIntoView({behavior:"smooth", block:"start"});
     }));
-    refresh(true); setInterval(() => refresh(false), 5000);
+
+    // Fallback light-dismiss for browsers lacking native <dialog closedby="any">
+    if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
+      const outside = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      document.querySelectorAll('dialog[closedby="any"]').forEach(dialog => {
+        let pressedOutside = false;
+        dialog.addEventListener("pointerdown", e => { pressedOutside = outside(e, dialog); });
+        dialog.addEventListener("pointerup", e => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+      });
+    }
+
+    refresh(true);
+    setInterval(() => refresh(false), 5000);
   </script>
 </body>
 </html>

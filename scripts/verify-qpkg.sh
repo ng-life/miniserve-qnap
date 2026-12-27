@@ -32,19 +32,39 @@ grep -Fxq 'QPKG_USE_PROXY="1"' "$work_dir/settings.txt" || {
   echo "QPKG_USE_PROXY must be enabled" >&2
   exit 1
 }
-grep -Fxq 'QPKG_PROXY_PATH="/miniserve"' "$work_dir/settings.txt" || {
-  echo "QPKG_PROXY_PATH must be /miniserve" >&2
+grep -Fxq 'QPKG_PROXY_PATH="/miniserve/"' "$work_dir/settings.txt" || {
+  echo "QPKG_PROXY_PATH must be /miniserve/" >&2
   exit 1
 }
 sha256sum "$package"
 
 mkdir "$work_dir/control" "$work_dir/data"
-qbuild --extract "$package" "$work_dir/control" >/dev/null
+archive_valid=false
+if qbuild --extract "$package" "$work_dir/control" >/dev/null 2>&1 \
+    && [[ -f "$work_dir/control/data.tar.gz" ]] \
+    && gzip -cd "$work_dir/control/data.tar.gz" >"$work_dir/data.tar" 2>/dev/null \
+    && tar -tf "$work_dir/data.tar" >"$work_dir/manifest.unsorted" 2>/dev/null; then
+  archive_valid=true
+fi
 
-data_archive="$work_dir/control/data.tar.gz"
-[[ -f "$data_archive" ]] || { echo "Missing data.tar.gz" >&2; exit 1; }
-gzip -cd "$data_archive" >"$work_dir/data.tar" 2>/dev/null || [[ -s "$work_dir/data.tar" ]]
-tar -tf "$work_dir/data.tar" | sort | tee "$work_dir/manifest.txt"
+if [[ "$archive_valid" != true ]]; then
+  # Fallback to exact byte-offset extraction from the QPKG header.
+  header="$(sed -n '1,/^exit 1/p' "$package")"
+  script_len="$(sed -n 's/^script_len=\([0-9][0-9]*\)$/\1/p' <<<"$header" | head -n 1)"
+  ctrl_len="$(sed -n 's/^offset=\$(.*script_len + \([0-9][0-9]*\))$/\1/p' <<<"$header" | head -n 1)"
+  data_len="$(sed -n 's/.*f\.seek(\([0-9][0-9]*\)).*/\1/p' <<<"$header" | head -n 1)"
+  if [[ -n "$script_len" && -n "$ctrl_len" && -n "$data_len" ]]; then
+    data_offset="$((script_len + ctrl_len))"
+    if dd if="$package" bs=65536 iflag=skip_bytes,count_bytes skip="$data_offset" count="$data_len" 2>/dev/null \
+        | gzip -cd >"$work_dir/data.tar" \
+        && tar -tf "$work_dir/data.tar" >"$work_dir/manifest.unsorted" 2>/dev/null; then
+      archive_valid=true
+    fi
+  fi
+fi
+
+[[ "$archive_valid" == true ]] || { echo "Cannot extract a complete QPKG data archive" >&2; exit 1; }
+sort "$work_dir/manifest.unsorted" | tee "$work_dir/manifest.txt"
 
 tar --numeric-owner -tvf "$work_dir/data.tar" >"$work_dir/metadata.txt"
 if awk '$2 != "0/0" { print; bad = 1 } END { exit bad }' "$work_dir/metadata.txt"; then
@@ -81,6 +101,13 @@ for required in \
 done
 
 tar -xf "$work_dir/data.tar" -C "$work_dir/data"
-find "$work_dir/data" -type f -perm /111 -exec file {} +
+for executable in "$work_dir/data/bin/miniserve" "$work_dir/data/bin/miniserve-qnap-manager"; do
+  file "$executable"
+  ldd_output="$(ldd "$executable" 2>&1 || true)"
+  if ! grep -Eq 'not a dynamic executable|statically linked' <<<"$ldd_output"; then
+    echo "Packaged executable is dynamically linked: $executable" >&2
+    exit 1
+  fi
+done
 sh -n "$work_dir/data/miniserve-qnap.sh"
 echo "QPKG verification completed successfully."
