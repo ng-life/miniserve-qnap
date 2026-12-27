@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta id="color-scheme-meta" name="color-scheme" content="light dark">
-  <meta name="description" content="QNAP QTS / QuTS hero 上的 Miniserve 文件共享 Liquid Glass 管理控制台。">
+  <meta name="description" content="QNAP QTS / QuTS hero 上的 Miniserve 文件共享 Liquid Glass 多页管理控制台。">
   <title>Miniserve 控制台</title>
   <style>
     :root {
       --in-oklab: ;
       --in-oklch: ;
-      --select-arrow-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232f4863' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-      --select-arrow-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b9d2eb' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      --select-arrow-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231f3b58' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      --select-arrow-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c4daf0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
       /* Raw Light tokens */
       --bg-base-l: #dcebf9;
@@ -66,6 +66,8 @@
       --red-bg-l: rgba(220, 38, 38, 0.12);
       --red-ring-l: rgba(220, 38, 38, 0.24);
       --amber-l: #8f4108;
+      --amber-bg-l: rgba(217, 119, 6, 0.14);
+      --amber-ring-l: rgba(217, 119, 6, 0.30);
       --backdrop-l: rgba(10, 34, 62, 0.18);
       --solid-bg-l: rgba(246, 250, 255, 0.96);
       --scroll-thumb-l: rgba(24, 58, 94, 0.34);
@@ -126,6 +128,8 @@
       --red-bg-d: rgba(242, 85, 90, 0.18);
       --red-ring-d: rgba(242, 85, 90, 0.28);
       --amber-d: #fbbf24;
+      --amber-bg-d: rgba(251, 191, 36, 0.16);
+      --amber-ring-d: rgba(251, 191, 36, 0.30);
       --backdrop-d: rgba(2, 8, 18, 0.36);
       --solid-bg-d: rgba(10, 24, 42, 0.96);
       --scroll-thumb-d: rgba(182, 216, 248, 0.36);
@@ -133,7 +137,7 @@
       --focus-ring-d: #70bdff;
       --error-border-d: rgba(255, 120, 128, 0.42);
 
-      /* Active resolved tokens (default light fallback for pre-2024 browsers) */
+      /* Active resolved tokens (default light fallback) */
       --bg-base: var(--bg-base-l);
       --orb-1: var(--orb-1-l);
       --orb-2: var(--orb-2-l);
@@ -183,6 +187,8 @@
       --red-bg: var(--red-bg-l);
       --red-ring: var(--red-ring-l);
       --amber: var(--amber-l);
+      --amber-bg: var(--amber-bg-l);
+      --amber-ring: var(--amber-ring-l);
       --backdrop: var(--backdrop-l);
       --solid-bg: var(--solid-bg-l);
       --scroll-thumb: var(--scroll-thumb-l);
@@ -264,6 +270,8 @@
         --red-bg: var(--red-bg-d);
         --red-ring: var(--red-ring-d);
         --amber: var(--amber-d);
+        --amber-bg: var(--amber-bg-d);
+        --amber-ring: var(--amber-ring-d);
         --backdrop: var(--backdrop-d);
         --solid-bg: var(--solid-bg-d);
         --scroll-thumb: var(--scroll-thumb-d);
@@ -339,6 +347,8 @@
         --red-bg: light-dark(var(--red-bg-l), var(--red-bg-d));
         --red-ring: light-dark(var(--red-ring-l), var(--red-ring-d));
         --amber: light-dark(var(--amber-l), var(--amber-d));
+        --amber-bg: light-dark(var(--amber-bg-l), var(--amber-bg-d));
+        --amber-ring: light-dark(var(--amber-ring-l), var(--amber-ring-d));
         --backdrop: light-dark(var(--backdrop-l), var(--backdrop-d));
         --solid-bg: light-dark(var(--solid-bg-l), var(--solid-bg-d));
         --scroll-thumb: light-dark(var(--scroll-thumb-l), var(--scroll-thumb-d));
@@ -368,12 +378,12 @@
       text-rendering: optimizeLegibility;
     }
 
-    button, input, select { font: inherit; color: inherit; }
-    button, a, input, select { -webkit-tap-highlight-color: transparent; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
     [hidden] { display: none !important; }
     code {
       font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.92em;
+      font-size: 0.9em;
       padding: 1px 6px;
       border-radius: 6px;
       background: var(--glass-subtle);
@@ -404,7 +414,7 @@
     .shell {
       min-height: 100dvh;
       display: grid;
-      grid-template-columns: 184px minmax(0, 1fr);
+      grid-template-columns: 186px minmax(0, 1fr);
       gap: 12px;
       padding: 12px;
       transition: grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -416,7 +426,7 @@
       position: sticky;
       top: 12px;
       height: calc(100dvh - 24px);
-      padding: 16px 10px 12px;
+      padding: 14px 10px 12px;
       border-radius: var(--radius-lg);
       display: flex;
       flex-direction: column;
@@ -441,7 +451,7 @@
       align-items: center;
       gap: 10px;
       padding: 0 6px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       font-weight: 700;
       font-size: 15px;
       letter-spacing: -0.02em;
@@ -457,7 +467,7 @@
       place-items: center;
       color: #fff;
       background: linear-gradient(145deg var(--in-oklab), #1eb2e6 0%, #0f5bd4 100%);
-      border: 1px solid rgba(255, 255, 255, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.44);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 16px -6px rgba(15, 91, 212, 0.55);
     }
     .brand-mark svg { width: 20px; height: 20px; stroke-width: 1.9; }
@@ -468,6 +478,7 @@
 
     .nav { display: grid; gap: 4px; }
     .nav button {
+      position: relative;
       border: 1px solid transparent;
       background: transparent;
       color: var(--ink-soft);
@@ -487,12 +498,22 @@
       background: var(--nav-hover-bg);
       color: var(--ink);
     }
-    .nav button.active {
+    .nav button.active,
+    .nav button[aria-current="page"] {
       background: var(--nav-active-bg);
       color: var(--nav-active-ink);
       font-weight: 600;
       border-color: var(--glass-border);
       box-shadow: inset 0 1px 0 var(--rim-top), 0 4px 12px -4px rgba(10, 44, 82, 0.16);
+    }
+    .nav button.active::before,
+    .nav button[aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      inset-block: 8px;
+      inset-inline-start: 0;
+      border-inline-start: 3px solid var(--nav-active-ink);
+      border-radius: 2px;
     }
     .nav button:active { scale: 0.97; }
     .nav button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
@@ -507,12 +528,12 @@
       position: sticky;
       top: 12px;
       z-index: 12;
-      height: 54px;
-      padding: 0 14px 0 12px;
+      min-height: 54px;
+      padding: 6px 14px 6px 12px;
       border-radius: var(--radius-md);
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       background-color: var(--glass-strong);
       background-image: linear-gradient(135deg var(--in-oklab), var(--glass-sheen-a) 0%, var(--glass-sheen-b) 34%, transparent 60%, var(--glass-sheen-c) 100%);
       backdrop-filter: var(--blur-glass-float);
@@ -527,7 +548,7 @@
         var(--shadow-float);
     }
     .menu-btn {
-      width: 34px; height: 34px;
+      width: 34px; height: 34px; flex: none;
       border: 1px solid transparent;
       border-radius: 10px;
       background: transparent;
@@ -544,12 +565,42 @@
     .menu-icon { width: 16px; height: 12px; display: grid; align-content: space-between; }
     .menu-icon i { display: block; height: 1.8px; background: currentColor; border-radius: 2px; }
 
-    h1 { font-size: 17.5px; font-weight: 700; margin: 0; letter-spacing: -0.025em; }
+    .topbar-title-group { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    h1 { font-size: 16.5px; font-weight: 700; margin: 0; letter-spacing: -0.025em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .page-subtitle { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .top-meta {
-      padding: 5px 11px;
+    .top-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
       border-radius: var(--radius-pill);
       font-size: 12px;
+      font-weight: 600;
+      color: var(--green);
+      background: var(--green-bg);
+      border: 1px solid var(--green-ring);
+      white-space: nowrap;
+    }
+    .top-status-pill.off {
+      color: var(--red);
+      background: var(--red-bg);
+      border-color: var(--red-ring);
+    }
+    .mini-dot {
+      width: 7px; height: 7px; border-radius: 50%; flex: none;
+      background: var(--green-orb);
+      box-shadow: 0 0 8px var(--green-orb);
+    }
+    .mini-dot.off {
+      background: var(--red-orb);
+      box-shadow: 0 0 8px var(--red-orb);
+    }
+    .top-meta {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
       font-weight: 500;
       color: var(--muted);
       background: var(--glass-subtle);
@@ -586,6 +637,7 @@
     .theme-btn[data-theme-mode="dark"] .icon-theme-dark { display: block; }
 
     main { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 1460px; width: 100%; }
+    .page-view { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
     /* Error Alert Banner */
     .error-banner {
@@ -603,16 +655,16 @@
     }
 
     /* Status Hero Glass Panel */
-    .status { border-radius: var(--radius-lg); overflow: hidden; scroll-margin-top: 80px; }
+    .status { border-radius: var(--radius-lg); overflow: hidden; }
     .status-grid {
       min-height: 76px;
       display: grid;
-      grid-template-columns: 0.92fr 1.32fr 1.3fr 1.4fr 0.74fr;
+      grid-template-columns: 0.92fr 1.38fr 1.24fr 1.38fr 0.72fr;
       align-items: center;
       padding: 13px 18px;
       gap: 8px;
     }
-    .status-primary { display: flex; align-items: center; gap: 11px; min-width: 128px; }
+    .status-primary { display: flex; align-items: center; gap: 11px; min-width: 126px; }
     .dot {
       width: 14px; height: 14px;
       border-radius: 50%;
@@ -639,7 +691,7 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      padding: 10px 20px;
+      padding: 10px 18px;
       border-top: 1px solid var(--glass-hairline);
       background: var(--glass-subtle);
     }
@@ -654,29 +706,96 @@
       border: 1px solid var(--glass-hairline);
     }
 
+    /* Overview Bento Summary Grid */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .summary-card {
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .summary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .summary-head h2 { margin: 0; font-size: 14.5px; }
+    .summary-list {
+      margin: 0;
+      display: grid;
+      gap: 7px;
+      font-size: 12.5px;
+    }
+    .summary-kv {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--glass-hairline);
+    }
+    .summary-kv:last-child { border-bottom: 0; padding-bottom: 0; }
+    .summary-kv dt { color: var(--muted); font-weight: 500; flex: none; }
+    .summary-kv dd {
+      margin: 0;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .quick-link {
+      border: 0;
+      background: transparent;
+      color: var(--accent-text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .quick-link:hover { background: var(--accent-soft); }
+    .quick-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
     /* Unified Two-Column Configuration Glass Sheet */
     .workspace {
       display: grid;
-      grid-template-columns: 1.04fr 1fr;
+      grid-template-columns: 1fr 1fr;
       border-radius: var(--radius-lg);
       overflow: hidden;
     }
     .pane { min-width: 0; }
     .pane + .pane { border-left: 1px solid var(--glass-hairline); }
-    .section { padding: 18px 22px 20px; scroll-margin-top: 80px; }
+    .section { padding: 18px 20px 20px; }
     .section + .section { border-top: 1px solid var(--glass-hairline); }
     h2 {
       font-size: 15px;
       font-weight: 700;
-      margin: 0 0 14px;
+      margin: 0 0 13px;
       letter-spacing: -0.015em;
       color: var(--ink);
+    }
+    .section-desc {
+      margin: -6px 0 14px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
     }
     .subsection-title {
       font-size: 12px;
       font-weight: 700;
       color: var(--muted);
-      margin: 16px 0 10px;
+      margin: 14px 0 10px;
       padding-top: 12px;
       border-top: 1px solid var(--glass-hairline);
       letter-spacing: 0.02em;
@@ -684,29 +803,40 @@
 
     .field {
       display: grid;
-      grid-template-columns: 122px minmax(0, 1fr);
+      grid-template-columns: 126px minmax(0, 1fr);
       align-items: start;
       gap: 6px 12px;
       margin: 0 0 11px;
     }
-    .field > label { font-size: 13.5px; font-weight: 600; color: var(--ink-soft); padding-top: 8px; }
+    .field:last-child { margin-bottom: 0; }
+    .field > label { font-size: 13px; font-weight: 600; color: var(--ink-soft); padding-top: 8px; }
     .field-control { min-width: 0; }
-    .input-group { display: flex; gap: 7px; align-items: stretch; }
+    .input-group { display: flex; gap: 6px; align-items: stretch; flex-wrap: nowrap; }
     .input-group input { flex: 1; min-width: 0; }
 
     input:not([type="checkbox"]),
-    select {
+    select,
+    textarea {
       width: 100%;
-      height: 36px;
       border: 1px solid var(--control-border);
       border-radius: 11px;
       padding: 0 11px;
       color: var(--ink);
       background-color: var(--glass-well);
       outline: none;
-      font-size: 13.5px;
+      font-size: 13px;
       box-shadow: inset 0 1px 2px rgba(10, 32, 60, 0.08), inset 0 -1px 0 var(--rim-top);
       transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+    }
+    input:not([type="checkbox"]),
+    select { height: 35px; }
+    textarea {
+      padding: 8px 11px;
+      min-height: 82px;
+      resize: vertical;
+      line-height: 1.5;
+      font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
     }
     select {
       appearance: none;
@@ -723,16 +853,18 @@
       color: var(--ink);
     }
     input:not([type="checkbox"]):hover:not(:disabled),
-    select:hover:not(:disabled) { background-color: var(--glass-well-hover); }
+    select:hover:not(:disabled),
+    textarea:hover:not(:disabled) { background-color: var(--glass-well-hover); }
     input:not([type="checkbox"]):focus-visible,
-    select:focus-visible {
+    select:focus-visible,
+    textarea:focus-visible {
       border-color: var(--focus-ring);
       background-color: var(--glass-well-hover);
       box-shadow: 0 0 0 3px var(--accent-soft), inset 0 1px 2px rgba(10, 32, 60, 0.06);
     }
     input:user-invalid { border-color: var(--red); }
-    input:disabled, select:disabled { opacity: 0.56; cursor: not-allowed; }
-    input::placeholder { color: var(--placeholder); }
+    input:disabled, select:disabled, textarea:disabled { opacity: 0.56; cursor: not-allowed; }
+    input::placeholder, textarea::placeholder { color: var(--placeholder); }
 
     .field-help { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
     .field-help-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
@@ -745,7 +877,7 @@
     .link-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
     .icon-btn {
-      width: 36px; height: 36px; flex: none;
+      width: 35px; height: 35px; flex: none;
       border: 1px solid var(--control-border);
       border-radius: 11px;
       background: var(--glass-well);
@@ -760,7 +892,7 @@
     .icon-btn:hover { background: var(--glass-well-hover); color: var(--ink); }
     .icon-btn:active { scale: 0.94; }
     .icon-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-    .icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
     .icon-btn .icon-eye-off { display: none; }
     .icon-btn[aria-pressed="true"] .icon-eye { display: none; }
     .icon-btn[aria-pressed="true"] .icon-eye-off { display: block; }
@@ -768,13 +900,13 @@
     /* Glossy Liquid Glass Switches */
     .switch-row {
       display: grid;
-      grid-template-columns: 122px 46px minmax(0, 1fr);
+      grid-template-columns: 126px 46px minmax(0, 1fr);
       gap: 4px 12px;
       align-items: center;
-      min-height: 34px;
-      margin-bottom: 5px;
+      min-height: 32px;
+      margin-bottom: 6px;
     }
-    .switch-row > label:first-child { font-size: 13.5px; font-weight: 600; color: var(--ink-soft); }
+    .switch-row > label:first-child { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
     .switch-row small { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
     .switch-row small.warn { color: var(--amber); font-weight: 500; }
     .switch { position: relative; width: 44px; height: 24px; display: inline-block; }
@@ -809,6 +941,30 @@
     .switch input:disabled + .slider { opacity: 0.44; cursor: not-allowed; }
     .switch input:focus-visible + .slider { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
+    /* Hash Account Generator & Note Boxes */
+    .inline-card {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--glass-subtle);
+      border: 1px solid var(--glass-hairline);
+      display: grid;
+      gap: 8px;
+    }
+    .inline-card-title { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+    .hash-gen-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 7px; align-items: center; }
+    .info-callout {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--glass-subtle);
+      border: 1px solid var(--glass-hairline);
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .info-callout strong { color: var(--ink-soft); }
+
     /* Floating Sticky Glass Action Dock */
     .actions {
       position: sticky;
@@ -819,7 +975,7 @@
       border-radius: var(--radius-md);
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       padding: 9px 16px;
       flex-wrap: wrap;
       background-color: var(--glass-strong);
@@ -835,18 +991,28 @@
         0 0 0 0.5px var(--glass-border-outer),
         var(--shadow-float);
     }
+    .dirty-badge {
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--amber);
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-ring);
+      white-space: nowrap;
+    }
 
     /* Tactile Capsule & Glass Buttons */
     .button {
       border: 1px solid var(--control-border);
       background: var(--glass-well);
       color: var(--ink);
-      height: 36px;
-      padding: 0 16px;
+      height: 35px;
+      padding: 0 15px;
       border-radius: var(--radius-pill);
       cursor: pointer;
       font-weight: 600;
-      font-size: 13.5px;
+      font-size: 13px;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
@@ -856,7 +1022,7 @@
       box-shadow: inset 0 1px 0 var(--rim-top), var(--shadow-btn);
       transition: background-color 150ms ease, box-shadow 150ms ease, scale 140ms ease-out;
     }
-    .input-group .button { border-radius: 11px; padding: 0 13px; }
+    .input-group .button { border-radius: 11px; padding: 0 11px; font-size: 12.5px; flex: none; }
     .button:hover { background: var(--glass-well-hover); }
     .button:active { scale: 0.96; }
     .button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
@@ -872,37 +1038,47 @@
       background: linear-gradient(180deg var(--in-oklab), rgba(38, 138, 250, 0.92) 0%, rgba(13, 82, 198, 0.94) 100%);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.56), 0 10px 24px -6px var(--accent-glow);
     }
-    .button.sm { height: 30px; padding: 0 12px; font-size: 12.5px; }
-    .button:disabled { opacity: 0.55; cursor: wait; }
+    .button.sm { height: 30px; padding: 0 12px; font-size: 12px; }
+    .button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .save-note { margin-left: auto; color: var(--muted); font-size: 11.5px; }
     .toast { color: var(--green); font-size: 12.5px; font-weight: 600; }
     .toast.error { color: var(--red); }
 
     /* Frosted Glass Log Console */
-    .logs { border-radius: var(--radius-lg); overflow: hidden; scroll-margin-top: 80px; margin-bottom: 4px; }
+    .logs { border-radius: var(--radius-lg); overflow: hidden; }
     .logs-head {
       min-height: 48px;
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 18px;
+      gap: 9px;
+      padding: 8px 16px;
       border-bottom: 1px solid var(--glass-hairline);
       background: var(--glass-subtle);
       flex-wrap: wrap;
     }
     .logs-head h2 { font-size: 14px; margin: 0; }
+    .log-count {
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--glass-subtle);
+      border: 1px solid var(--glass-hairline);
+    }
     .logs-tools { margin-left: auto; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-    .logs-tools select { width: auto; height: 30px; padding: 0 28px 0 11px; border-radius: var(--radius-pill); font-size: 12.5px; background-position: right 8px center; }
-    .log-list { max-height: 220px; overflow: auto; }
-    .log-list.expanded { max-height: 480px; }
+    .logs-tools input { width: 170px; height: 30px; border-radius: var(--radius-pill); font-size: 12px; padding: 0 11px; }
+    .logs-tools select { width: auto; height: 30px; padding: 0 28px 0 11px; border-radius: var(--radius-pill); font-size: 12px; background-position: right 8px center; }
+    .log-list-full { max-height: calc(100dvh - 170px); min-height: 220px; overflow: auto; }
+    .log-list-mini { max-height: 190px; overflow: auto; }
     .log-row {
       display: grid;
       grid-template-columns: 172px 58px minmax(0, 1fr);
-      min-height: 36px;
+      min-height: 35px;
       align-items: center;
       gap: 10px;
-      padding: 6px 18px;
+      padding: 6px 16px;
       border-bottom: 1px solid var(--glass-hairline);
       font: 12px/1.45 ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
       word-break: break-word;
@@ -922,14 +1098,39 @@
     }
     .level.error { color: var(--red); background: var(--red-bg); border-color: var(--red-ring); }
     .level.log { color: var(--accent-text); background: var(--accent-soft); border-color: var(--glass-hairline); }
-    .empty { padding: 26px; color: var(--muted); text-align: center; font-size: 13px; }
+    .empty { padding: 24px; color: var(--muted); text-align: center; font-size: 13px; }
 
-    /* Native Top-Layer Liquid Glass Dialogs */
+    /* Dedicated About Page */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 12px;
+    }
+    .about-card { border-radius: var(--radius-lg); padding: 18px 20px; }
+    .about-list { display: grid; gap: 10px; margin: 0; font-size: 13px; line-height: 1.55; }
+    .about-kv { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--glass-hairline); }
+    .about-kv:last-child { border-bottom: 0; padding-bottom: 0; }
+    .about-kv dt { color: var(--muted); font-weight: 600; }
+    .about-kv dd { margin: 0; }
+    .about-kv a { color: var(--accent-text); text-decoration: none; font-weight: 600; }
+    .about-kv a:hover { text-decoration: underline; }
+    .feature-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .feature-pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      background: var(--glass-subtle);
+      border: 1px solid var(--glass-hairline);
+    }
+
+    /* Native Top-Layer Liquid Glass Dialog */
     dialog {
       border: 1px solid var(--glass-border);
       border-radius: var(--radius-lg);
       padding: 0;
-      width: min(620px, calc(100vw - 24px));
+      width: min(640px, calc(100vw - 24px));
       max-height: calc(100dvh - 36px);
       color: var(--ink);
       background-color: var(--glass-strong);
@@ -949,11 +1150,7 @@
       transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
       transition-behavior: allow-discrete;
     }
-    dialog[open] {
-      display: flex;
-      flex-direction: column;
-      opacity: 1;
-    }
+    dialog[open] { display: flex; flex-direction: column; opacity: 1; }
     @media (prefers-reduced-motion: no-preference) {
       dialog { transform: translateY(10px) scale(0.96); }
       dialog[open] { transform: translateY(0) scale(1); }
@@ -1018,21 +1215,15 @@
     .dir-item {
       width: 100%; border: 0; border-bottom: 1px solid var(--glass-hairline); background: transparent;
       text-align: left; padding: 9px 14px; display: flex; align-items: center; gap: 10px;
-      cursor: pointer; color: var(--ink); font-size: 13.5px;
+      cursor: pointer; color: var(--ink); font-size: 13px;
       transition: background-color 140ms ease;
     }
     .dir-item:last-child { border-bottom: 0; }
     .dir-item:hover { background: var(--nav-hover-bg); }
     .dir-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
     .dir-item svg { width: 17px; height: 17px; color: var(--accent-text); flex: none; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
-
-    .about-list { display: grid; gap: 10px; margin: 0; font-size: 13.5px; line-height: 1.55; }
-    .about-kv { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--glass-hairline); }
-    .about-kv:last-child { border-bottom: 0; padding-bottom: 0; }
-    .about-kv dt { color: var(--muted); font-weight: 600; }
-    .about-kv dd { margin: 0; }
-    .about-kv a { color: var(--accent-text); text-decoration: none; font-weight: 600; }
-    .about-kv a:hover { text-decoration: underline; }
+    .dir-item.is-file svg { color: var(--muted); }
+    .dir-item-kind { margin-left: auto; font-size: 11px; color: var(--muted); }
 
     /* Browser & Accessibility Fallbacks */
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1050,7 +1241,7 @@
       }
     }
     @media (forced-colors: active) {
-      .glass-surface, .sidebar, .topbar, .actions, dialog, .button, input, select, .slider {
+      .glass-surface, .sidebar, .topbar, .actions, dialog, .button, input, select, textarea, .slider {
         border: 1px solid CanvasText;
         box-shadow: none;
       }
@@ -1069,8 +1260,9 @@
       .nav button { justify-content: center; padding-inline: 0; }
       .status-grid { grid-template-columns: 1.2fr 1.45fr 1fr; }
       .status-grid .metric:nth-child(n+4) { display: none; }
-      .workspace { grid-template-columns: 1fr; }
+      .bento-grid, .about-grid, .workspace { grid-template-columns: 1fr; }
       .pane + .pane { border-left: 0; border-top: 1px solid var(--glass-hairline); }
+      .top-meta { display: none; }
     }
     @media (max-width: 680px) {
       .shell, .shell.sidebar-collapsed { display: block; padding: 10px 10px 84px; }
@@ -1081,12 +1273,37 @@
         border-radius: 24px;
         flex-direction: row;
         align-items: center;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: inline proximity;
+        scrollbar-width: none;
       }
-      .brand, .nav-bottom { display: none; }
-      .nav { display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; gap: 2px; }
-      .nav button { padding: 8px 4px; border-radius: 16px; }
-      .topbar { top: 8px; padding: 0 10px 0 14px; }
-      .top-meta, .menu-btn { display: none; }
+      .sidebar::-webkit-scrollbar { display: none; }
+      .brand { display: none; }
+      .nav, .nav-bottom {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        flex: none;
+      }
+      .nav-bottom { margin-left: 4px; padding-left: 4px; border-left: 1px solid var(--glass-hairline); }
+      .nav button {
+        flex: none;
+        padding: 8px 12px;
+        border-radius: 16px;
+        scroll-snap-align: start;
+      }
+      .nav button.active::before,
+      .nav button[aria-current="page"]::before {
+        inset: auto 10px 2px;
+        border-inline-start: 0;
+        border-block-end: 3px solid var(--nav-active-ink);
+      }
+      .topbar { top: 8px; padding: 6px 10px 6px 14px; }
+      .top-status-pill, .page-subtitle, .menu-btn { display: none; }
       .status-grid { grid-template-columns: 1fr; gap: 10px; padding: 16px; }
       .metric { border-left: 0; border-top: 1px solid var(--glass-hairline); padding: 10px 0 0; }
       .status-grid .metric:nth-child(n+4) { display: block; }
@@ -1097,11 +1314,13 @@
       .field > label { padding-top: 0; }
       .switch-row { grid-template-columns: 1fr 44px; gap: 4px 10px; }
       .switch-row small { grid-column: 1 / -1; }
+      .hash-gen-row { grid-template-columns: 1fr; }
       .actions { position: static; margin-top: 10px; }
       .save-note { flex-basis: 100%; margin-left: 0; }
       .log-row { grid-template-columns: 1fr; gap: 3px; }
       .level { width: fit-content; }
       .about-kv { grid-template-columns: 1fr; gap: 2px; }
+      .logs-tools input { width: 130px; }
     }
   </style>
 </head>
@@ -1114,16 +1333,33 @@
         </span>
         <span>Miniserve</span>
       </div>
-      <nav class="nav">
-        <button type="button" class="active" data-target="top"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9H6v-9"/><path d="M9 20v-6h6v6"/></svg><span>概览</span></button>
-        <button type="button" data-target="sharing"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></svg><span>共享设置</span></button>
-        <button type="button" data-target="access"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"/></svg><span>访问控制</span></button>
-        <button type="button" data-target="appearance"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.7 6.3l12.6 11.4M18.3 6.3 5.7 17.7"/></svg><span>外观与列表</span></button>
-        <button type="button" data-target="advanced"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="3"/></svg><span>协议与高级</span></button>
-        <button type="button" data-target="logs"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg><span>日志</span></button>
+      <nav class="nav" aria-label="功能菜单">
+        <button type="button" id="nav-overview" class="active" data-page="overview" aria-current="page">
+          <svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9H6v-9"/><path d="M9 20v-6h6v6"/></svg><span>概览</span>
+        </button>
+        <button type="button" id="nav-network" data-page="network">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>共享与网络</span>
+        </button>
+        <button type="button" id="nav-upload" data-page="upload">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16"/></svg><span>上传与写入</span>
+        </button>
+        <button type="button" id="nav-appearance" data-page="appearance">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.7 6.3l12.6 11.4M18.3 6.3 5.7 17.7"/></svg><span>外观与目录</span>
+        </button>
+        <button type="button" id="nav-security" data-page="security">
+          <svg viewBox="0 0 24 24"><path d="M12 3 4 6.5v5.5c0 4.9 3.4 8.3 8 9 4.6-.7 8-4.1 8-9V6.5L12 3Z"/><path d="M9.5 12.2 11.2 14l3.5-3.8"/></svg><span>访问与安全</span>
+        </button>
+        <button type="button" id="nav-advanced" data-page="advanced">
+          <svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="3"/></svg><span>协议与高级</span>
+        </button>
+        <button type="button" id="nav-logs" data-page="logs">
+          <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg><span>运行日志</span>
+        </button>
       </nav>
-      <nav class="nav nav-bottom">
-        <button type="button" id="open-about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.1M12 11v6"/></svg><span>关于</span></button>
+      <nav class="nav nav-bottom" aria-label="系统信息">
+        <button type="button" id="open-about" data-page="about">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.1M12 11v6"/></svg><span>关于</span>
+        </button>
       </nav>
     </aside>
 
@@ -1132,8 +1368,12 @@
         <button type="button" id="menu-toggle" class="menu-btn" aria-label="折叠或展开导航栏" aria-expanded="true">
           <span class="menu-icon"><i></i><i></i><i></i></span>
         </button>
-        <h1>Miniserve 控制台</h1>
+        <div class="topbar-title-group">
+          <h1 id="page-heading">概览</h1>
+          <span id="page-subtitle" class="page-subtitle">服务状态、快速控制与当前生效配置摘要</span>
+        </div>
         <div class="topbar-right">
+          <span id="top-status-pill" class="top-status-pill off"><span id="top-status-dot" class="mini-dot off" aria-hidden="true"></span><span id="top-status-text">连接中</span></span>
           <span class="top-meta">QNAP x86_64 · /miniserve/</span>
           <button type="button" id="theme-toggle" class="theme-btn" data-theme-mode="light dark" aria-label="切换控制台外观主题">
             <svg class="icon-theme-auto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg>
@@ -1147,242 +1387,543 @@
       <main>
         <div id="error-banner" class="error-banner" role="alert" hidden></div>
 
-        <section class="status glass-surface" aria-label="服务状态">
-          <div class="status-grid">
-            <div class="status-primary">
-              <span id="status-dot" class="dot off" aria-hidden="true"></span>
-              <span id="status-title" class="status-title off">正在连接</span>
+        <!-- Page 1: 概览 -->
+        <div id="page-overview" class="page-view">
+          <section class="status glass-surface" aria-label="服务状态">
+            <div class="status-grid">
+              <div class="status-primary">
+                <span id="status-dot" class="dot off" aria-hidden="true"></span>
+                <span id="status-title" class="status-title off">正在连接</span>
+              </div>
+              <div class="metric">
+                <label>服务地址</label>
+                <a id="service-url" href="#" target="_blank" rel="noopener">—</a>
+                <span id="service-url-hint" class="metric-hint" hidden></span>
+              </div>
+              <div class="metric"><label>启动时间</label><strong id="started-at">—</strong></div>
+              <div class="metric"><label>版本</label><strong id="version">miniserve —</strong></div>
+              <div class="metric"><label>运行时间</label><strong id="uptime">—</strong></div>
             </div>
-            <div class="metric">
-              <label>服务地址</label>
-              <a id="service-url" href="#" target="_blank" rel="noopener">—</a>
-              <span id="service-url-hint" class="metric-hint" hidden></span>
+            <div class="status-actions">
+              <a id="open-share" class="button sm primary" href="#" target="_blank" rel="noopener">打开共享</a>
+              <button id="toggle-service" class="button sm" type="button">停止服务</button>
+              <button id="restart-service" class="button sm" type="button">重启服务</button>
+              <span id="pid-info" class="pid-info">PID —</span>
             </div>
-            <div class="metric"><label>启动时间</label><strong id="started-at">—</strong></div>
-            <div class="metric"><label>版本</label><strong id="version">miniserve —</strong></div>
-            <div class="metric"><label>运行时间</label><strong id="uptime">—</strong></div>
+          </section>
+
+          <div class="bento-grid" aria-label="当前生效配置摘要">
+            <section class="summary-card glass-surface">
+              <div class="summary-head">
+                <h2>共享与网络</h2>
+                <button type="button" id="jump-network" class="quick-link">前往设置 →</button>
+              </div>
+              <dl class="summary-list">
+                <div class="summary-kv"><dt>共享路径</dt><dd id="sum-share-dir">—</dd></div>
+                <div class="summary-kv"><dt>监听端口</dt><dd id="sum-listen">—</dd></div>
+                <div class="summary-kv"><dt>访问路由</dt><dd id="sum-route">/</dd></div>
+                <div class="summary-kv"><dt>符号链接</dt><dd id="sum-symlink">跟随</dd></div>
+              </dl>
+            </section>
+
+            <section class="summary-card glass-surface">
+              <div class="summary-head">
+                <h2>上传与目录</h2>
+                <button type="button" id="jump-upload" class="quick-link">前往设置 →</button>
+              </div>
+              <dl class="summary-list">
+                <div class="summary-kv"><dt>文件上传</dt><dd id="sum-upload">关闭</dd></div>
+                <div class="summary-kv"><dt>删除文件</dt><dd id="sum-rm">关闭</dd></div>
+                <div class="summary-kv"><dt>主题风格</dt><dd id="sum-theme">—</dd></div>
+                <div class="summary-kv"><dt>目录浏览</dt><dd id="sum-indexing">启用</dd></div>
+              </dl>
+            </section>
+
+            <section class="summary-card glass-surface">
+              <div class="summary-head">
+                <h2>安全与协议</h2>
+                <button type="button" id="jump-security" class="quick-link">前往设置 →</button>
+              </div>
+              <dl class="summary-list">
+                <div class="summary-kv"><dt>传输协议</dt><dd id="sum-tls">HTTP</dd></div>
+                <div class="summary-kv"><dt>共享认证</dt><dd id="sum-auth">未启用</dd></div>
+                <div class="summary-kv"><dt>打包下载</dt><dd id="sum-archive">—</dd></div>
+                <div class="summary-kv"><dt>WebDAV / 线程</dt><dd id="sum-webdav">—</dd></div>
+              </dl>
+            </section>
           </div>
-          <div class="status-actions">
-            <a id="open-share" class="button sm primary" href="#" target="_blank" rel="noopener">打开共享</a>
-            <button id="toggle-service" class="button sm" type="button">停止服务</button>
-            <button id="restart-service" class="button sm" type="button">重启服务</button>
-            <span id="pid-info" class="pid-info">PID —</span>
-          </div>
-        </section>
 
-        <form id="config-form" aria-label="Miniserve 服务配置">
-          <div class="workspace glass-surface">
-            <div class="pane">
-              <section class="section" id="sharing">
-                <h2>共享设置</h2>
-                <div class="field">
-                  <label for="share_dir">共享目录</label>
-                  <div class="field-control">
-                    <div class="input-group">
-                      <input id="share_dir" name="share_dir" required placeholder="/share/Public" autocorrect="off" autocapitalize="none" spellcheck="false">
-                      <button id="browse-dir" class="button" type="button">浏览…</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="field">
-                  <label for="listen_address">监听地址</label>
-                  <div class="field-control">
-                    <select id="listen_address" name="listen_address">
-                      <option value="0.0.0.0">0.0.0.0（所有 IPv4 接口）</option>
-                      <option value="::">::（所有 IPv6 接口）</option>
-                      <option value="127.0.0.1">127.0.0.1（仅本机）</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="field">
-                  <label for="port">服务端口</label>
-                  <div class="field-control">
-                    <input id="port" name="port" type="number" min="1" max="65535" required inputmode="numeric">
-                    <p class="field-help">范围 1-65535；管理端口 8090 不可占用。</p>
-                  </div>
-                </div>
-                <div class="field">
-                  <label for="title">页面标题</label>
-                  <div class="field-control">
-                    <input id="title" name="title" maxlength="100">
-                  </div>
-                </div>
-                <div class="field">
-                  <label for="route_prefix">路由前缀</label>
-                  <div class="field-control">
-                    <input id="route_prefix" name="route_prefix" placeholder="/files" autocorrect="off" autocapitalize="none" spellcheck="false">
-                    <p class="field-help">可选；留空或填写 / 表示根路径，子路径以单个 / 开头。</p>
-                  </div>
-                </div>
-
-                <div class="subsection-title">文件与目录操作</div>
-                <div class="switch-row"><label for="upload">允许上传</label><label class="switch"><input id="upload" name="upload" type="checkbox"><span class="slider"></span></label><small>允许用户上传文件到共享目录</small></div>
-                <div class="switch-row"><label for="mkdir">允许创建目录</label><label class="switch"><input id="mkdir" name="mkdir" type="checkbox"><span class="slider"></span></label><small>需要同时启用文件上传</small></div>
-                <div class="switch-row"><label for="pastebin">启用文本快贴</label><label class="switch"><input id="pastebin" name="pastebin" type="checkbox"><span class="slider"></span></label><small>允许在线创建纯文本文件，需同时启用上传</small></div>
-                <div class="field" style="margin-top:10px;">
-                  <label for="on_duplicate_files">重名文件策略</label>
-                  <div class="field-control">
-                    <select id="on_duplicate_files" name="on_duplicate_files">
-                      <option value="error">报错拒绝（最安全）</option>
-                      <option value="rename">自动重命名</option>
-                      <option value="overwrite">覆盖已有文件</option>
-                    </select>
-                    <p class="field-help">上传同名文件时的处理方式（仅启用上传后生效）。</p>
-                  </div>
-                </div>
-                <div class="switch-row"><label for="rm_files">允许删除文件</label><label class="switch"><input id="rm_files" name="rm_files" type="checkbox"><span class="slider"></span></label><small class="warn">高风险：允许访问者删除共享目录中的文件与目录</small></div>
-                <div class="switch-row"><label for="hidden">显示隐藏文件</label><label class="switch"><input id="hidden" name="hidden" type="checkbox"><span class="slider"></span></label><small>显示以 . 开头的文件和目录</small></div>
-                <div class="switch-row"><label for="follow_symlinks">跟随符号链接</label><label class="switch"><input id="follow_symlinks" name="follow_symlinks" type="checkbox"><span class="slider"></span></label><small>关闭更安全，可防止访问共享目录之外的目标</small></div>
-                <div class="switch-row"><label for="show_symlink_info">显示符号链接目标</label><label class="switch"><input id="show_symlink_info" name="show_symlink_info" type="checkbox"><span class="slider"></span></label><small>需先开启“跟随符号链接”</small></div>
-              </section>
-
-              <section class="section" id="access">
-                <h2>文件共享访问控制</h2>
-                <div class="field">
-                  <label for="username">用户名</label>
-                  <div class="field-control">
-                    <input id="username" name="username" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="留空表示不启用认证">
-                    <p class="field-help">控制台已复用 QTS 管理员登录鉴权，此处仅保护文件共享服务。</p>
-                  </div>
-                </div>
-                <div class="field">
-                  <label for="password">密码</label>
-                  <div class="field-control">
-                    <div class="input-group">
-                      <input id="password" name="password" type="password" autocomplete="new-password" maxlength="255" placeholder="未设置" aria-describedby="password-help">
-                      <button id="toggle-password" class="icon-btn" type="button" aria-pressed="false" aria-label="显示密码" aria-describedby="toggle-pw-warning">
-                        <svg class="icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                        <svg class="icon-eye-off" viewBox="0 0 24 24"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.1-5.9M9.9 5.2A9.9 9.9 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
-                      </button>
-                    </div>
-                    <span id="toggle-pw-warning" class="visually-hidden">注意：将在屏幕上以明文显示输入的密码。</span>
-                    <div class="field-help-row">
-                      <p id="password-help" class="field-help">填写用户名和密码可启用 HTTP Basic 认证。</p>
-                      <button id="clear-auth" class="link-btn" type="button" hidden>清空认证</button>
-                    </div>
-                  </div>
-                </div>
-              </section>
+          <section class="logs glass-surface" aria-label="最近日志速览">
+            <div class="logs-head">
+              <h2>最近日志速览</h2>
+              <div class="logs-tools">
+                <button type="button" id="jump-logs" class="quick-link">打开日志中心 →</button>
+              </div>
             </div>
+            <div id="overview-log-list" class="log-list-mini"><div class="empty">正在读取日志…</div></div>
+          </section>
+        </div>
 
-            <div class="pane">
-              <section class="section" id="appearance">
-                <h2>外观与列表</h2>
-                <div class="field">
-                  <label for="color_scheme">浅色主题</label>
-                  <div class="field-control">
-                    <select id="color_scheme" name="color_scheme">
-                      <option value="squirrel">Squirrel（明亮）</option>
-                      <option value="archlinux">Arch Linux</option>
-                      <option value="ayu-dark">Ayu Dark</option>
-                      <option value="zenburn">Zenburn</option>
-                      <option value="monokai">Monokai</option>
-                    </select>
+        <!-- Config Pages Wrapper (Pages 2–6) -->
+        <form id="config-form" aria-label="Miniserve 服务配置" hidden>
+          <!-- Page 2: 共享与网络 -->
+          <div id="page-network" class="page-view" hidden inert>
+            <div class="workspace glass-surface">
+              <div class="pane">
+                <section class="section">
+                  <h2>共享目标与监听接口</h2>
+                  <p class="section-desc">支持共享目录或单个文件；默认端口 <code>25006</code>，管理端口 <code>8090</code> 保留给控制台。</p>
+                  <div class="field">
+                    <label for="share_dir">共享路径</label>
+                    <div class="field-control">
+                      <div class="input-group">
+                        <input id="share_dir" name="share_dir" required placeholder="/share/Public" autocorrect="off" autocapitalize="none" spellcheck="false">
+                        <button id="browse-dir" class="button" type="button">选目录…</button>
+                        <button id="browse-share-file" class="button" type="button">选文件…</button>
+                      </div>
+                      <p class="field-help">选择目录提供浏览共享，或选择单个文件直接下载。</p>
+                    </div>
                   </div>
-                </div>
-                <div class="field">
-                  <label for="color_scheme_dark">深色主题</label>
-                  <div class="field-control">
-                    <select id="color_scheme_dark" name="color_scheme_dark">
-                      <option value="same">跟随浅色主题</option>
-                      <option value="ayu-dark">Ayu Dark</option>
-                      <option value="archlinux">Arch Linux</option>
-                      <option value="zenburn">Zenburn</option>
-                      <option value="monokai">Monokai</option>
-                      <option value="squirrel">Squirrel（明亮）</option>
-                    </select>
-                    <p class="field-help">用于浏览器/系统处于深色模式时的自动配色。</p>
+                  <div class="field">
+                    <label for="listen_address">主监听地址</label>
+                    <div class="field-control">
+                      <select id="listen_address" name="listen_address">
+                        <option value="0.0.0.0">0.0.0.0（所有 IPv4 接口）</option>
+                        <option value="::">::（所有 IPv6 接口）</option>
+                        <option value="127.0.0.1">127.0.0.1（仅本机）</option>
+                      </select>
+                    </div>
                   </div>
-                </div>
-                <div class="field">
-                  <label for="sorting_method">默认排序</label>
-                  <div class="field-control">
-                    <select id="sorting_method" name="sorting_method">
-                      <option value="name">按名称</option>
-                      <option value="date">按修改日期</option>
-                      <option value="size">按文件大小</option>
-                    </select>
+                  <div class="field">
+                    <label for="extra_interfaces">附加监听地址</label>
+                    <div class="field-control">
+                      <input id="extra_interfaces" name="extra_interfaces" placeholder="如 192.168.1.50, ::1" autocorrect="off" autocapitalize="none" spellcheck="false">
+                      <p class="field-help">可选（<code>-i</code>）；多个 IPv4/IPv6 用逗号分隔，自动去重。</p>
+                    </div>
                   </div>
-                </div>
-                <div class="field">
-                  <label for="sorting_order">排序方向</label>
-                  <div class="field-control">
-                    <select id="sorting_order" name="sorting_order">
-                      <option value="asc">升序</option>
-                      <option value="desc">降序</option>
-                    </select>
+                  <div class="field">
+                    <label for="port">服务端口</label>
+                    <div class="field-control">
+                      <input id="port" name="port" type="number" min="1" max="65535" required inputmode="numeric">
+                      <p class="field-help">默认 <code>25006</code>；范围 1-65535，不可与管理端口 8090 冲突。</p>
+                    </div>
                   </div>
-                </div>
-                <div class="field">
-                  <label for="size_display">文件大小显示</label>
-                  <div class="field-control">
-                    <select id="size_display" name="size_display">
-                      <option value="human">易读格式（如 1.2 MiB）</option>
-                      <option value="exact">精确字节数</option>
-                    </select>
+                  <div class="field">
+                    <label for="workers">工作线程数</label>
+                    <div class="field-control">
+                      <input id="workers" name="workers" type="number" min="1" max="64" required inputmode="numeric">
+                      <p class="field-help">对应 <code>--workers</code>；默认 4，范围 1-64。</p>
+                    </div>
                   </div>
-                </div>
-                <div class="field">
-                  <label for="index_file">索引文件</label>
-                  <div class="field-control">
-                    <input id="index_file" name="index_file" placeholder="例如 index.html" autocorrect="off" autocapitalize="none" spellcheck="false">
+                </section>
+              </div>
+              <div class="pane">
+                <section class="section">
+                  <h2>标题、路由与符号链接</h2>
+                  <p class="section-desc">控制网页标题、访问路径前缀与符号链接行为；跟随符号链接默认开启。</p>
+                  <div class="field">
+                    <label for="title">页面标题</label>
+                    <div class="field-control">
+                      <input id="title" name="title" maxlength="100" placeholder="Miniserve 文件共享">
+                      <p class="field-help">对应 <code>-t / --title</code>。</p>
+                    </div>
                   </div>
-                </div>
-                <div class="switch-row"><label for="dirs_first">目录优先排列</label><label class="switch"><input id="dirs_first" name="dirs_first" type="checkbox"><span class="slider"></span></label><small>文件列表中始终将目录显示在文件前面</small></div>
-                <div class="switch-row"><label for="directory_size">计算目录大小</label><label class="switch"><input id="directory_size" name="directory_size" type="checkbox"><span class="slider"></span></label><small>递归统计目录大小，可能增加磁盘 I/O 开销</small></div>
-                <div class="switch-row"><label for="pretty_urls">启用美观 URL</label><label class="switch"><input id="pretty_urls" name="pretty_urls" type="checkbox"><span class="slider"></span></label><small>请求 /about 时尝试返回 about.html</small></div>
-                <div class="switch-row"><label for="spa">单页应用（SPA）</label><label class="switch"><input id="spa" name="spa" type="checkbox"><span class="slider"></span></label><small>未命中文件时回退返回索引文件，需先填写索引文件</small></div>
-                <div class="switch-row"><label for="disable_indexing">禁用目录列表</label><label class="switch"><input id="disable_indexing" name="disable_indexing" type="checkbox"><span class="slider"></span></label><small>禁止浏览目录列表，仅允许直接下载或访问索引文件</small></div>
-                <div class="switch-row"><label for="qrcode">显示二维码</label><label class="switch"><input id="qrcode" name="qrcode" type="checkbox"><span class="slider"></span></label><small>在页面顶部展示当前地址的二维码</small></div>
-                <div class="switch-row"><label for="readme">渲染 README.md</label><label class="switch"><input id="readme" name="readme" type="checkbox"><span class="slider"></span></label><small>在目录页下方自动渲染该目录的 README.md</small></div>
-              </section>
+                  <div class="field">
+                    <label for="route_prefix">路由前缀</label>
+                    <div class="field-control">
+                      <input id="route_prefix" name="route_prefix" placeholder="/files" autocorrect="off" autocapitalize="none" spellcheck="false">
+                      <p class="field-help">对应 <code>--route-prefix</code>；留空或 <code>/</code> 表示根路径，与随机路由互斥。</p>
+                    </div>
+                  </div>
+                  <div class="switch-row"><label for="random_route">随机 6 位路由</label><label class="switch"><input id="random_route" name="random_route" type="checkbox"><span class="slider"></span></label><small>对应 <code>--random-route</code>，启动时自动捕获并显示于概览</small></div>
+                  <div class="field" style="margin-top:10px;">
+                    <label for="file_external_url">外部下载 URL</label>
+                    <div class="field-control">
+                      <input id="file_external_url" name="file_external_url" placeholder="https://cdn.example.com:8443" autocorrect="off" autocapitalize="none" spellcheck="false">
+                      <p class="field-help">对应 <code>--file-external-url</code>；拼接在所有文件下载链接之前。</p>
+                    </div>
+                  </div>
+                  <div class="subsection-title">符号链接策略</div>
+                  <div class="switch-row"><label for="follow_symlinks">跟随符号链接</label><label class="switch"><input id="follow_symlinks" name="follow_symlinks" type="checkbox"><span class="slider"></span></label><small>默认开启（关闭时传递 <code>--no-symlinks</code> 隐藏并禁止跟随）</small></div>
+                  <div class="switch-row"><label for="show_symlink_info">显示符号链接目标</label><label class="switch"><input id="show_symlink_info" name="show_symlink_info" type="checkbox"><span class="slider"></span></label><small>对应 <code>-l / --show-symlink-info</code>，需开启“跟随符号链接”</small></div>
+                </section>
+              </div>
+            </div>
+          </div>
 
-              <section class="section" id="advanced">
-                <h2>打包下载、协议与性能</h2>
-                <div class="field">
-                  <label for="workers">工作线程数</label>
-                  <div class="field-control">
-                    <input id="workers" name="workers" type="number" min="1" max="32" required inputmode="numeric">
-                    <p class="field-help">默认 4，范围 1-32。</p>
+          <!-- Page 3: 上传与写入 -->
+          <div id="page-upload" class="page-view" hidden inert>
+            <div class="workspace glass-surface">
+              <div class="pane">
+                <section class="section">
+                  <h2>文件上传、目录创建与快贴</h2>
+                  <p class="section-desc">启用上传时默认使用应用私有目录 <code>var/upload-tmp</code>（0700）保护 QTS <code>/tmp</code> 内存盘。</p>
+                  <div class="switch-row"><label for="upload">允许上传文件</label><label class="switch"><input id="upload" name="upload" type="checkbox"><span class="slider"></span></label><small>对应 <code>-u / --upload-files</code></small></div>
+                  <div class="field" style="margin-top:8px;">
+                    <label for="allowed_upload_dir">限定上传目录</label>
+                    <div class="field-control">
+                      <input id="allowed_upload_dir" name="allowed_upload_dir" placeholder="如 incoming, photos（留空表示全部）" autocorrect="off" autocapitalize="none" spellcheck="false">
+                      <p class="field-help">相对共享目录的路径，逗号分隔，禁止 <code>..</code>。</p>
+                    </div>
                   </div>
-                </div>
-                <div class="switch-row"><label for="enable_zip">允许 ZIP 下载</label><label class="switch"><input id="enable_zip" name="enable_zip" type="checkbox"><span class="slider"></span></label><small class="warn">打包大目录可能占用较多内存</small></div>
-                <div class="switch-row"><label for="enable_tar_gz">允许 TAR.GZ 下载</label><label class="switch"><input id="enable_tar_gz" name="enable_tar_gz" type="checkbox"><span class="slider"></span></label><small>流式压缩打包下载目录</small></div>
-                <div class="switch-row"><label for="enable_tar">允许 TAR 下载</label><label class="switch"><input id="enable_tar" name="enable_tar" type="checkbox"><span class="slider"></span></label><small>无压缩打包下载目录</small></div>
-                <div class="switch-row"><label for="enable_webdav">启用只读 WebDAV</label><label class="switch"><input id="enable_webdav" name="enable_webdav" type="checkbox"><span class="slider"></span></label><small>支持 PROPFIND 只读挂载访问</small></div>
-                <div class="switch-row"><label for="compress_response">HTTP 响应压缩</label><label class="switch"><input id="compress_response" name="compress_response" type="checkbox"><span class="slider"></span></label><small>节省带宽，但会增加 CPU 开销</small></div>
-                <div class="switch-row"><label for="show_wget_footer">显示 wget 命令</label><label class="switch"><input id="show_wget_footer" name="show_wget_footer" type="checkbox"><span class="slider"></span></label><small>在页脚提供递归下载目录的 wget 命令</small></div>
-                <div class="switch-row"><label for="hide_version_footer">隐藏版本页脚</label><label class="switch"><input id="hide_version_footer" name="hide_version_footer" type="checkbox"><span class="slider"></span></label><small>不在共享页面底部显示 Miniserve 版本号</small></div>
-                <div class="switch-row"><label for="hide_theme_selector">隐藏主题选择器</label><label class="switch"><input id="hide_theme_selector" name="hide_theme_selector" type="checkbox"><span class="slider"></span></label><small>禁止访问者在网页端切换配色主题</small></div>
-              </section>
+                  <div class="switch-row"><label for="mkdir">允许创建目录</label><label class="switch"><input id="mkdir" name="mkdir" type="checkbox"><span class="slider"></span></label><small>对应 <code>-U / --mkdir</code>，需同时允许上传</small></div>
+                  <div class="switch-row"><label for="pastebin">启用文本快贴</label><label class="switch"><input id="pastebin" name="pastebin" type="checkbox"><span class="slider"></span></label><small>对应 <code>--pastebin</code>，需同时允许上传</small></div>
+                  <div class="field" style="margin-top:8px;">
+                    <label for="on_duplicate_files">重名文件策略</label>
+                    <div class="field-control">
+                      <select id="on_duplicate_files" name="on_duplicate_files">
+                        <option value="error">报错拒绝（最安全）</option>
+                        <option value="rename">自动重命名（追加数字后缀）</option>
+                        <option value="overwrite">覆盖已有文件</option>
+                      </select>
+                      <p class="field-help">对应 <code>-o / --on-duplicate-files</code>。</p>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="web_upload_concurrency">网页上传并发</label>
+                    <div class="field-control">
+                      <input id="web_upload_concurrency" name="web_upload_concurrency" type="number" min="0" max="256" inputmode="numeric">
+                      <p class="field-help">对应 <code>--web-upload-files-concurrency</code>；<code>0</code> 表示不限制，范围 0-256。</p>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="upload_chmod">上传文件权限</label>
+                    <div class="field-control">
+                      <input id="upload_chmod" name="upload_chmod" placeholder="如 0644 或 0600（留空用系统默认）" autocorrect="off" autocapitalize="none" spellcheck="false">
+                      <p class="field-help">对应 <code>--chmod</code>；3 或 4 位八进制数字。</p>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="upload_temp_dir">自定义临时目录</label>
+                    <div class="field-control">
+                      <div class="input-group">
+                        <input id="upload_temp_dir" name="upload_temp_dir" placeholder="留空使用私有 var/upload-tmp" autocorrect="off" autocapitalize="none" spellcheck="false">
+                        <button id="browse-temp-dir" class="button" type="button">浏览…</button>
+                      </div>
+                      <p class="field-help">对应 <code>--temp-directory</code>；禁止指向 <code>/tmp</code> 内存盘。</p>
+                    </div>
+                  </div>
+                </section>
+              </div>
+              <div class="pane">
+                <section class="section">
+                  <h2>媒体类型限制与删除控制</h2>
+                  <p class="section-desc">可按类型过滤浏览器上传入口，或开启受限目录删除权限。</p>
+                  <div class="switch-row"><label for="media_type_image">允许图片类型</label><label class="switch"><input id="media_type_image" name="media_type_image" type="checkbox"><span class="slider"></span></label><small>对应 <code>-m image</code></small></div>
+                  <div class="switch-row"><label for="media_type_audio">允许音频类型</label><label class="switch"><input id="media_type_audio" name="media_type_audio" type="checkbox"><span class="slider"></span></label><small>对应 <code>-m audio</code></small></div>
+                  <div class="switch-row"><label for="media_type_video">允许视频类型</label><label class="switch"><input id="media_type_video" name="media_type_video" type="checkbox"><span class="slider"></span></label><small>对应 <code>-m video</code></small></div>
+                  <div class="field" style="margin-top:8px;">
+                    <label for="raw_media_type">自定义媒体表达式</label>
+                    <div class="field-control">
+                      <input id="raw_media_type" name="raw_media_type" placeholder="如 image/*, .pdf" autocorrect="off" autocapitalize="none" spellcheck="false">
+                      <p class="field-help">对应 <code>-M / --raw-media-type</code>；填写后与上述预设开关互斥。</p>
+                    </div>
+                  </div>
+                  <div class="subsection-title">文件与目录删除</div>
+                  <div class="switch-row"><label for="rm_files">允许删除文件</label><label class="switch"><input id="rm_files" name="rm_files" type="checkbox"><span class="slider"></span></label><small class="warn">高风险（<code>-R / --rm-files</code>）：允许删除文件与目录</small></div>
+                  <div class="field" style="margin-top:8px;">
+                    <label for="allowed_rm_dir">限定删除目录</label>
+                    <div class="field-control">
+                      <input id="allowed_rm_dir" name="allowed_rm_dir" placeholder="如 temp, inbox（留空表示全部）" autocorrect="off" autocapitalize="none" spellcheck="false">
+                      <p class="field-help">相对共享目录的路径，逗号分隔，禁止 <code>..</code>。</p>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 4: 外观与目录 -->
+          <div id="page-appearance" class="page-view" hidden inert>
+            <div class="workspace glass-surface">
+              <div class="pane">
+                <section class="section">
+                  <h2>主题配色与列表排序</h2>
+                  <p class="section-desc">控制共享文件页的默认浅/深色配色、排序规则与目录统计方式。</p>
+                  <div class="field">
+                    <label for="color_scheme">浅色主题</label>
+                    <div class="field-control">
+                      <select id="color_scheme" name="color_scheme">
+                        <option value="squirrel">Squirrel（明亮）</option>
+                        <option value="archlinux">Arch Linux</option>
+                        <option value="ayu-dark">Ayu Dark</option>
+                        <option value="zenburn">Zenburn</option>
+                        <option value="monokai">Monokai</option>
+                      </select>
+                      <p class="field-help">对应 <code>-c / --color-scheme</code>。</p>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="color_scheme_dark">深色主题</label>
+                    <div class="field-control">
+                      <select id="color_scheme_dark" name="color_scheme_dark">
+                        <option value="same">跟随浅色主题</option>
+                        <option value="ayu-dark">Ayu Dark</option>
+                        <option value="archlinux">Arch Linux</option>
+                        <option value="zenburn">Zenburn</option>
+                        <option value="monokai">Monokai</option>
+                        <option value="squirrel">Squirrel（明亮）</option>
+                      </select>
+                      <p class="field-help">对应 <code>-d / --color-scheme-dark</code>。</p>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="sorting_method">默认排序字段</label>
+                    <div class="field-control">
+                      <select id="sorting_method" name="sorting_method">
+                        <option value="name">按名称</option>
+                        <option value="date">按修改日期</option>
+                        <option value="size">按文件大小</option>
+                      </select>
+                      <p class="field-help">对应 <code>-S / --default-sorting-method</code>。</p>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="sorting_order">排序方向</label>
+                    <div class="field-control">
+                      <select id="sorting_order" name="sorting_order">
+                        <option value="asc">升序</option>
+                        <option value="desc">降序</option>
+                      </select>
+                      <p class="field-help">对应 <code>-O / --default-sorting-order</code>。</p>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="size_display">文件大小显示</label>
+                    <div class="field-control">
+                      <select id="size_display" name="size_display">
+                        <option value="human">易读格式（如 1.2 MiB）</option>
+                        <option value="exact">精确字节数</option>
+                      </select>
+                      <p class="field-help">对应 <code>--size-display</code>。</p>
+                    </div>
+                  </div>
+                  <div class="switch-row"><label for="dirs_first">目录优先排列</label><label class="switch"><input id="dirs_first" name="dirs_first" type="checkbox"><span class="slider"></span></label><small>对应 <code>-D / --dirs-first</code></small></div>
+                  <div class="switch-row"><label for="directory_size">计算目录大小</label><label class="switch"><input id="directory_size" name="directory_size" type="checkbox"><span class="slider"></span></label><small>对应 <code>--directory-size</code>，可能增加磁盘 I/O</small></div>
+                  <div class="switch-row"><label for="hidden">显示隐藏文件</label><label class="switch"><input id="hidden" name="hidden" type="checkbox"><span class="slider"></span></label><small>对应 <code>-H / --hidden</code></small></div>
+                </section>
+              </div>
+              <div class="pane">
+                <section class="section">
+                  <h2>索引、页面组件与页脚</h2>
+                  <p class="section-desc">配置静态站点模式、目录浏览开关以及页面顶部/底部辅助元素。</p>
+                  <div class="field">
+                    <label for="index_file">索引文件名</label>
+                    <div class="field-control">
+                      <input id="index_file" name="index_file" placeholder="例如 index.html" autocorrect="off" autocapitalize="none" spellcheck="false">
+                      <p class="field-help">对应 <code>--index</code>；仅限单个文件名。</p>
+                    </div>
+                  </div>
+                  <div class="switch-row"><label for="spa">单页应用（SPA）</label><label class="switch"><input id="spa" name="spa" type="checkbox"><span class="slider"></span></label><small>对应 <code>--spa</code>，未命中路径回退到索引文件</small></div>
+                  <div class="switch-row"><label for="pretty_urls">启用美观 URL</label><label class="switch"><input id="pretty_urls" name="pretty_urls" type="checkbox"><span class="slider"></span></label><small>对应 <code>--pretty-urls</code>（如 /about → about.html）</small></div>
+                  <div class="switch-row"><label for="disable_indexing">禁用目录列表</label><label class="switch"><input id="disable_indexing" name="disable_indexing" type="checkbox"><span class="slider"></span></label><small>对应 <code>-I / --disable-indexing</code></small></div>
+                  <div class="subsection-title">界面元素开关</div>
+                  <div class="switch-row"><label for="qrcode">显示二维码</label><label class="switch"><input id="qrcode" name="qrcode" type="checkbox"><span class="slider"></span></label><small>对应 <code>-q / --qrcode</code></small></div>
+                  <div class="switch-row"><label for="readme">渲染 README.md</label><label class="switch"><input id="readme" name="readme" type="checkbox"><span class="slider"></span></label><small>对应 <code>--readme</code></small></div>
+                  <div class="switch-row"><label for="show_wget_footer">显示 wget 命令</label><label class="switch"><input id="show_wget_footer" name="show_wget_footer" type="checkbox"><span class="slider"></span></label><small>对应 <code>-W / --show-wget-footer</code></small></div>
+                  <div class="switch-row"><label for="hide_version_footer">隐藏版本页脚</label><label class="switch"><input id="hide_version_footer" name="hide_version_footer" type="checkbox"><span class="slider"></span></label><small>对应 <code>-F / --hide-version-footer</code></small></div>
+                  <div class="switch-row"><label for="hide_theme_selector">隐藏主题选择器</label><label class="switch"><input id="hide_theme_selector" name="hide_theme_selector" type="checkbox"><span class="slider"></span></label><small>对应 <code>--hide-theme-selector</code></small></div>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 5: 访问与安全 -->
+          <div id="page-security" class="page-view" hidden inert>
+            <div class="workspace glass-surface">
+              <div class="pane">
+                <section class="section">
+                  <h2>文件共享认证（--auth-file）</h2>
+                  <p class="section-desc">控制台自身已复用 QTS 管理员会话，以下凭据仅用于保护文件共享服务。</p>
+                  <div class="field">
+                    <label for="username">主账号用户名</label>
+                    <div class="field-control">
+                      <input id="username" name="username" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="留空表示不启用主账号">
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="password">主账号密码</label>
+                    <div class="field-control">
+                      <div class="input-group">
+                        <input id="password" name="password" type="password" autocomplete="new-password" maxlength="255" placeholder="未设置" aria-describedby="password-help">
+                        <button id="toggle-password" class="icon-btn" type="button" aria-pressed="false" aria-label="显示密码" aria-describedby="toggle-pw-warning">
+                          <svg class="icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                          <svg class="icon-eye-off" viewBox="0 0 24 24"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.1-5.9M9.9 5.2A9.9 9.9 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                        </button>
+                      </div>
+                      <span id="toggle-pw-warning" class="visually-hidden">注意：将在屏幕上以明文显示输入的密码。</span>
+                      <div class="field-help-row">
+                        <p id="password-help" class="field-help">填写用户名和密码可启用 HTTP Basic 认证。</p>
+                        <button id="clear-auth" class="link-btn" type="button" hidden>清空主账号</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="subsection-title">多账号哈希列表（无明文存储）</div>
+                  <div class="field">
+                    <label for="auth_hashes">哈希账号列表</label>
+                    <div class="field-control">
+                      <textarea id="auth_hashes" name="auth_hashes" placeholder="每行一条：user:sha256:<64位十六进制> 或 user:sha512:<128位十六进制>" autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
+                      <p class="field-help">仅保存 SHA-256 / SHA-512 摘要，启动时与主账号合并写入 <code>var/auth.txt</code>（0600）。</p>
+                    </div>
+                  </div>
+                  <div class="inline-card">
+                    <div class="inline-card-title">SHA-256 哈希账号生成器（纯本地计算，兼容 HTTP 访问）</div>
+                    <div class="hash-gen-row">
+                      <input id="hash-user" placeholder="新用户名" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                      <input id="hash-pass" type="password" placeholder="密码" autocomplete="new-password">
+                      <button id="add-hash-user" class="button sm" type="button">生成并追加</button>
+                    </div>
+                  </div>
+                </section>
+              </div>
+              <div class="pane">
+                <section class="section">
+                  <h2>TLS / HTTPS 加密证书</h2>
+                  <p class="section-desc">留空表示使用普通 HTTP；同时填写证书与私钥路径后自动启用 HTTPS。</p>
+                  <div class="field">
+                    <label for="tls_cert">TLS 证书文件</label>
+                    <div class="field-control">
+                      <div class="input-group">
+                        <input id="tls_cert" name="tls_cert" placeholder="/etc/ssl/certs/fullchain.pem" autocorrect="off" autocapitalize="none" spellcheck="false">
+                        <button id="browse-tls-cert" class="button" type="button">浏览…</button>
+                      </div>
+                      <p class="field-help">对应 <code>--tls-cert</code>。</p>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="tls_key">TLS 私钥文件</label>
+                    <div class="field-control">
+                      <div class="input-group">
+                        <input id="tls_key" name="tls_key" placeholder="/etc/ssl/private/privkey.pem" autocorrect="off" autocapitalize="none" spellcheck="false">
+                        <button id="browse-tls-key" class="button" type="button">浏览…</button>
+                      </div>
+                      <p class="field-help">对应 <code>--tls-key</code>；需与证书成对配置。</p>
+                    </div>
+                  </div>
+                  <div style="display:flex; justify-content:flex-end;">
+                    <button id="clear-tls" class="link-btn" type="button">清空 TLS 配置并切回 HTTP</button>
+                  </div>
+                  <div class="info-callout">
+                    <strong>关于 HTTPS 就绪检测与访问地址：</strong><br>
+                    • 启用 TLS 后，概览中的访问链接会自动切换为 <code>https://</code>。<br>
+                    • 若使用自签名或 NAS 默认证书，管理服务将采用 TCP 端口连通与进程存活校验判定就绪，避免证书域名不匹配导致误判失败。<br>
+                    • 也可留空证书并配合 QTS 反向代理或外部 TLS 网关对外提供 HTTPS。
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 6: 协议与高级 -->
+          <div id="page-advanced" class="page-view" hidden inert>
+            <div class="workspace glass-surface">
+              <div class="pane">
+                <section class="section">
+                  <h2>打包下载、协议与日志输出</h2>
+                  <p class="section-desc">管理目录归档格式、WebDAV 挂载、HTTP 压缩及 Miniserve 日志级别。</p>
+                  <div class="switch-row"><label for="enable_zip">允许 ZIP 下载</label><label class="switch"><input id="enable_zip" name="enable_zip" type="checkbox"><span class="slider"></span></label><small class="warn">对应 <code>-z / --enable-zip</code>；大目录会占用内存</small></div>
+                  <div class="switch-row"><label for="enable_tar_gz">允许 TAR.GZ 下载</label><label class="switch"><input id="enable_tar_gz" name="enable_tar_gz" type="checkbox"><span class="slider"></span></label><small>对应 <code>-g / --enable-tar-gz</code>，流式打包</small></div>
+                  <div class="switch-row"><label for="enable_tar">允许 TAR 下载</label><label class="switch"><input id="enable_tar" name="enable_tar" type="checkbox"><span class="slider"></span></label><small>对应 <code>-r / --enable-tar</code>，无压缩打包</small></div>
+                  <div class="switch-row"><label for="enable_webdav">启用只读 WebDAV</label><label class="switch"><input id="enable_webdav" name="enable_webdav" type="checkbox"><span class="slider"></span></label><small>对应 <code>--enable-webdav</code>（PROPFIND 只读挂载）</small></div>
+                  <div class="switch-row"><label for="compress_response">HTTP 响应压缩</label><label class="switch"><input id="compress_response" name="compress_response" type="checkbox"><span class="slider"></span></label><small>对应 <code>-C / --compress-response</code></small></div>
+                  <div class="subsection-title">Miniserve 日志行为</div>
+                  <div class="switch-row"><label for="verbose">详细访问日志</label><label class="switch"><input id="verbose" name="verbose" type="checkbox"><span class="slider"></span></label><small>对应 <code>-v / --verbose</code>，与静默模式互斥</small></div>
+                  <div class="switch-row"><label for="quiet">静默模式</label><label class="switch"><input id="quiet" name="quiet" type="checkbox"><span class="slider"></span></label><small>对应 <code>--quiet</code>，减少输出并隐藏警告</small></div>
+                  <div class="field" style="margin-top:8px;">
+                    <label for="log_color">日志着色模式</label>
+                    <div class="field-control">
+                      <select id="log_color" name="log_color">
+                        <option value="never">never（无 ANSI 颜色，推荐）</option>
+                        <option value="auto">auto（自动）</option>
+                        <option value="always">always（总是输出颜色）</option>
+                      </select>
+                      <p class="field-help">对应 <code>--log-color</code>；控制台展示前会自动剥离 ANSI 控制序列。</p>
+                    </div>
+                  </div>
+                </section>
+              </div>
+              <div class="pane">
+                <section class="section">
+                  <h2>自定义 HTTP 响应头（--header）</h2>
+                  <p class="section-desc">每行填写一条 <code>Header: Value</code>，将以多个 <code>--header</code> 参数注入共享响应。</p>
+                  <div class="field">
+                    <label for="custom_headers">响应头列表</label>
+                    <div class="field-control">
+                      <textarea id="custom_headers" name="custom_headers" style="min-height:150px;" placeholder="Cache-Control: public, max-age=3600&#10;X-Frame-Options: SAMEORIGIN" autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
+                      <p class="field-help">若响应中已存在同名响应头，Miniserve 不会覆盖原值。</p>
+                    </div>
+                  </div>
+                  <div class="info-callout">
+                    <strong>已涵盖 Miniserve 0.35.0 全部运行参数：</strong><br>
+                    除仅用于 CLI 终端导出的 <code>--print-completions</code> / <code>--print-manpage</code> / <code>--help</code> / <code>--version</code> 外，所有服务级选项均已在本控制台各页面中提供可视化配置与校验。
+                  </div>
+                </section>
+              </div>
             </div>
           </div>
 
           <div class="actions">
             <button id="save" class="button primary" type="submit">保存并重启</button>
-            <button id="reset" class="button" type="button">重置</button>
+            <button id="reset" class="button" type="button">重置修改</button>
+            <button id="restore-defaults" class="button" type="button">恢复默认参数</button>
+            <span id="dirty-badge" class="dirty-badge" hidden>有未保存修改</span>
             <span id="toast" class="toast" role="status" aria-live="polite"></span>
-            <span class="save-note">配置与凭据权限 0600，上传临时目录置于应用私有目录以保护 QTS /tmp。</span>
+            <span class="save-note">配置 0600 原子写入；失败自动回滚。</span>
           </div>
         </form>
 
-        <section class="logs glass-surface" id="logs">
-          <div class="logs-head">
-            <h2>运行日志（最近 100 条）</h2>
-            <div class="logs-tools">
-              <select id="log-filter" aria-label="日志级别筛选">
-                <option value="ALL">全部级别</option>
-                <option value="ERROR">ERROR</option>
-                <option value="INFO">INFO</option>
-                <option value="LOG">LOG</option>
-              </select>
-              <button id="toggle-logs" class="button sm" type="button">展开</button>
-              <button id="clear-logs" class="button sm" type="button">清空</button>
-              <button id="refresh-logs" class="button sm" type="button">刷新</button>
+        <!-- Page 7: 运行日志 -->
+        <div id="page-logs" class="page-view" hidden inert>
+          <section class="logs glass-surface" aria-label="完整运行日志">
+            <div class="logs-head">
+              <h2>运行日志（最近 100 条）</h2>
+              <span id="log-count" class="log-count">0 条</span>
+              <div class="logs-tools">
+                <input id="log-search" type="search" placeholder="搜索日志关键词…" aria-label="搜索日志关键词">
+                <select id="log-filter" aria-label="日志级别筛选">
+                  <option value="ALL">全部级别</option>
+                  <option value="ERROR">ERROR</option>
+                  <option value="INFO">INFO</option>
+                  <option value="LOG">LOG</option>
+                </select>
+                <button id="clear-logs" class="button sm" type="button">清空</button>
+                <button id="refresh-logs" class="button sm" type="button">刷新</button>
+              </div>
             </div>
+            <div id="log-list" class="log-list-full"><div class="empty">正在读取日志…</div></div>
+          </section>
+        </div>
+
+        <!-- Page 8: 关于 -->
+        <div id="page-about" class="page-view" hidden inert>
+          <div class="about-grid">
+            <section class="about-card glass-surface">
+              <h2>关于 Miniserve for QNAP</h2>
+              <dl class="about-list">
+                <div class="about-kv"><dt>QPKG 版本</dt><dd id="about-manager-version">—</dd></div>
+                <div class="about-kv"><dt>Miniserve 内核</dt><dd id="about-miniserve-version">—</dd></div>
+                <div class="about-kv"><dt>默认端口</dt><dd><code>25006</code>（文件共享） · <code>8090</code>（本机管理）</dd></div>
+                <div class="about-kv"><dt>符号链接默认</dt><dd>默认开启“跟随符号链接”，可在“共享与网络”页调整。</dd></div>
+                <div class="about-kv"><dt>开源许可</dt><dd>MIT License · <a href="https://github.com/ng-life/miniserve-qnap" target="_blank" rel="noopener">miniserve-qnap</a> · <a href="https://github.com/svenstaro/miniserve" target="_blank" rel="noopener">svenstaro/miniserve</a></dd></div>
+              </dl>
+            </section>
+            <section class="about-card glass-surface">
+              <h2>架构与安全特性</h2>
+              <dl class="about-list">
+                <div class="about-kv"><dt>鉴权方式</dt><dd>纯 QTS 管理员会话（<code>NAS_SID</code>）+ <code>X-Miniserve-QNAP: 1</code> CSRF 校验，无独立后台密码。</dd></div>
+                <div class="about-kv"><dt>代理隔离</dt><dd>挂载于 <code>/miniserve/</code>，管理服务强制仅监听 <code>127.0.0.1:8090</code>。</dd></div>
+                <div class="about-kv"><dt>升级接管</dt><dd>启动前清理残留 <code>(deleted)</code> 旧进程并经 <code>/healthz?echo_pid=1</code> 精确校验 PID。</dd></div>
+                <div class="about-kv"><dt>存储保护</dt><dd>上传临时目录默认指向 <code>var/upload-tmp</code>（0700），禁止误写满 QTS <code>/tmp</code> 内存盘。</dd></div>
+              </dl>
+              <div class="feature-pills">
+                <span class="feature-pill">Liquid Glass</span>
+                <span class="feature-pill">单菜单单页</span>
+                <span class="feature-pill">全参数覆盖</span>
+                <span class="feature-pill">静态 musl</span>
+              </div>
+            </section>
           </div>
-          <div id="log-list" class="log-list"><div class="empty">正在读取日志…</div></div>
-        </section>
+        </div>
       </main>
     </div>
   </div>
@@ -1396,7 +1937,7 @@
       <div class="dir-toolbar">
         <button type="button" id="dir-up" class="button sm">上一级</button>
         <div id="dir-current" class="dir-path">/share</div>
-        <label class="dir-hidden-label"><input type="checkbox" id="dir-show-hidden">显示隐藏目录</label>
+        <label class="dir-hidden-label"><input type="checkbox" id="dir-show-hidden">显示隐藏项</label>
       </div>
       <div id="dir-entries" class="dir-list"><div class="empty">正在加载目录…</div></div>
     </div>
@@ -1406,41 +1947,92 @@
     </div>
   </dialog>
 
-  <dialog id="about-dialog" closedby="any" aria-labelledby="about-dialog-title">
-    <div class="dialog-head">
-      <h1 id="about-dialog-title">关于 Miniserve for QNAP</h1>
-      <button type="button" id="about-close" class="button sm">关闭</button>
-    </div>
-    <div class="dialog-body">
-      <dl class="about-list">
-        <div class="about-kv"><dt>QPKG 版本</dt><dd id="about-manager-version">—</dd></div>
-        <div class="about-kv"><dt>Miniserve 内核</dt><dd id="about-miniserve-version">—</dd></div>
-        <div class="about-kv"><dt>鉴权方式</dt><dd>纯 QTS 管理员会话（NAS_SID）+ CSRF 请求标记校验，无独立后台密码。</dd></div>
-        <div class="about-kv"><dt>代理路径</dt><dd>通过 QTS HTTP 代理挂载于 <code>/miniserve/</code>，后端仅监听 <code>127.0.0.1:8090</code>。</dd></div>
-        <div class="about-kv"><dt>上传临时目录</dt><dd>启用上传时自动将临时文件重定向至应用私有目录 <code>var/upload-tmp</code>，避免占满 QTS <code>/tmp</code> 内存盘。</dd></div>
-        <div class="about-kv"><dt>开源许可</dt><dd>MIT License · <a href="https://github.com/ng-life/miniserve-qnap" target="_blank" rel="noopener">miniserve-qnap</a> · <a href="https://github.com/svenstaro/miniserve" target="_blank" rel="noopener">svenstaro/miniserve</a></dd></div>
-      </dl>
-    </div>
-    <div class="dialog-foot">
-      <button type="button" id="about-ok" class="button primary">知道了</button>
-    </div>
-  </dialog>
-
   <script>
     const fields = [
-      "share_dir","listen_address","port","title","route_prefix",
-      "upload","mkdir","rm_files","on_duplicate_files","pastebin","hidden","follow_symlinks","show_symlink_info",
-      "username","password",
-      "color_scheme","color_scheme_dark","sorting_method","sorting_order","size_display","index_file",
-      "dirs_first","directory_size","pretty_urls","spa","disable_indexing","qrcode","readme",
-      "workers","enable_zip","enable_tar_gz","enable_tar","enable_webdav","compress_response",
-      "show_wget_footer","hide_version_footer","hide_theme_selector"
+      "share_dir","listen_address","extra_interfaces","port","workers","title","route_prefix","random_route","file_external_url","follow_symlinks","show_symlink_info",
+      "upload","allowed_upload_dir","mkdir","pastebin","on_duplicate_files","web_upload_concurrency","upload_chmod","upload_temp_dir",
+      "media_type_image","media_type_audio","media_type_video","raw_media_type","rm_files","allowed_rm_dir",
+      "color_scheme","color_scheme_dark","sorting_method","sorting_order","size_display","dirs_first","directory_size","hidden",
+      "index_file","spa","pretty_urls","disable_indexing","qrcode","readme","show_wget_footer","hide_version_footer","hide_theme_selector",
+      "username","password","auth_hashes","tls_cert","tls_key",
+      "enable_zip","enable_tar_gz","enable_tar","enable_webdav","compress_response","verbose","quiet","log_color","custom_headers"
     ];
+    const DEFAULT_CONFIG = {
+      share_dir: "/share/Public",
+      listen_address: "0.0.0.0",
+      extra_interfaces: "",
+      port: 25006,
+      workers: 4,
+      title: "Miniserve 文件共享",
+      route_prefix: "",
+      random_route: false,
+      file_external_url: "",
+      follow_symlinks: true,
+      show_symlink_info: false,
+      upload: false,
+      allowed_upload_dir: "",
+      mkdir: false,
+      pastebin: false,
+      on_duplicate_files: "error",
+      web_upload_concurrency: 0,
+      upload_chmod: "",
+      upload_temp_dir: "",
+      media_type_image: false,
+      media_type_audio: false,
+      media_type_video: false,
+      raw_media_type: "",
+      rm_files: false,
+      allowed_rm_dir: "",
+      color_scheme: "squirrel",
+      color_scheme_dark: "ayu-dark",
+      sorting_method: "name",
+      sorting_order: "asc",
+      size_display: "human",
+      dirs_first: true,
+      directory_size: false,
+      hidden: false,
+      index_file: "",
+      spa: false,
+      pretty_urls: false,
+      disable_indexing: false,
+      qrcode: false,
+      readme: false,
+      show_wget_footer: false,
+      hide_version_footer: false,
+      hide_theme_selector: false,
+      username: "",
+      password: "",
+      auth_hashes: "",
+      tls_cert: "",
+      tls_key: "",
+      enable_zip: true,
+      enable_tar_gz: true,
+      enable_tar: false,
+      enable_webdav: false,
+      compress_response: false,
+      verbose: true,
+      quiet: false,
+      log_color: "never",
+      custom_headers: ""
+    };
+    const PAGE_META = {
+      overview: {nav: "nav-overview", el: "page-overview", title: "概览", subtitle: "服务状态、快速控制与当前生效配置摘要", isConfig: false},
+      network: {nav: "nav-network", el: "page-network", title: "共享与网络", subtitle: "共享目录/单文件、监听接口、端口、路由与符号链接", isConfig: true},
+      upload: {nav: "nav-upload", el: "page-upload", title: "上传与写入", subtitle: "上传限制、并发、权限、临时目录、媒体类型与删除控制", isConfig: true},
+      appearance: {nav: "nav-appearance", el: "page-appearance", title: "外观与目录", subtitle: "浅/深色配色、排序规则、索引页与界面组件开关", isConfig: true},
+      security: {nav: "nav-security", el: "page-security", title: "访问与安全", subtitle: "HTTP Basic 主账号、SHA-256/512 哈希账号与 TLS 证书", isConfig: true},
+      advanced: {nav: "nav-advanced", el: "page-advanced", title: "协议与高级", subtitle: "打包下载、WebDAV、响应压缩、日志与自定义 HTTP 响应头", isConfig: true},
+      logs: {nav: "nav-logs", el: "page-logs", title: "运行日志", subtitle: "最近 100 条实时访问与运行日志检索", isConfig: false},
+      about: {nav: "open-about", el: "page-about", title: "关于", subtitle: "版本信息、架构安全与许可说明", isConfig: false}
+    };
+    let activePage = "overview";
     let loadedConfig = null;
+    let savedSnapshot = "";
     let lastStatus = null;
     let lastLogs = [];
     let currentBrowsePath = "/share";
     let parentBrowsePath = null;
+    let pickerState = {target: "share_dir", includeFiles: false, allowDirSelect: true};
     const THEME_STORAGE_KEY = "miniserve-qnap-color-scheme";
     const THEME_MODES = ["light dark", "light", "dark"];
     const THEME_LABELS = {"light dark": "自动", light: "浅色", dark: "深色"};
@@ -1480,12 +2072,102 @@
       }
     }
 
+    function switchPage(pageId) {
+      const key = Object.prototype.hasOwnProperty.call(PAGE_META, pageId) ? pageId : "overview";
+      activePage = key;
+      const meta = PAGE_META[key];
+      $("page-heading").textContent = meta.title;
+      $("page-subtitle").textContent = meta.subtitle;
+      $("config-form").hidden = !meta.isConfig;
+
+      for (const [id, info] of Object.entries(PAGE_META)) {
+        const isCurrent = id === key;
+        const view = $(info.el);
+        if (view) {
+          view.hidden = !isCurrent;
+          if (isCurrent) {
+            if (typeof view.removeAttribute === "function") view.removeAttribute("inert");
+          } else if (typeof view.setAttribute === "function") {
+            view.setAttribute("inert", "");
+          }
+        }
+        const navBtn = $(info.nav);
+        if (navBtn) {
+          navBtn.classList.toggle("active", isCurrent);
+          if (isCurrent) {
+            if (typeof navBtn.setAttribute === "function") navBtn.setAttribute("aria-current", "page");
+            if (typeof navBtn.scrollIntoView === "function") {
+              navBtn.scrollIntoView({block: "nearest", inline: "nearest"});
+            }
+          } else if (typeof navBtn.removeAttribute === "function") {
+            navBtn.removeAttribute("aria-current");
+          }
+        }
+      }
+    }
+
+    function sha256Hex(message) {
+      const encoded = unescape(encodeURIComponent(String(message)));
+      const bytes = new Array(encoded.length);
+      for (let i = 0; i < encoded.length; i++) bytes[i] = encoded.charCodeAt(i);
+      const bitLen = bytes.length * 8;
+      bytes.push(0x80);
+      while ((bytes.length % 64) !== 56) bytes.push(0);
+      const hi = Math.floor(bitLen / 0x100000000);
+      const lo = bitLen >>> 0;
+      bytes.push((hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff);
+      bytes.push((lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff);
+
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+      let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+      const w = new Array(64);
+      const rrot = (x, n) => (x >>> n) | (x << (32 - n));
+
+      for (let i = 0; i < bytes.length; i += 64) {
+        for (let j = 0; j < 16; j++) {
+          const o = i + j * 4;
+          w[j] = ((bytes[o] << 24) | (bytes[o + 1] << 16) | (bytes[o + 2] << 8) | bytes[o + 3]) >>> 0;
+        }
+        for (let j = 16; j < 64; j++) {
+          const s0 = (rrot(w[j - 15], 7) ^ rrot(w[j - 15], 18) ^ (w[j - 15] >>> 3)) >>> 0;
+          const s1 = (rrot(w[j - 2], 17) ^ rrot(w[j - 2], 19) ^ (w[j - 2] >>> 10)) >>> 0;
+          w[j] = (w[j - 16] + s0 + w[j - 7] + s1) >>> 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let j = 0; j < 64; j++) {
+          const S1 = (rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25)) >>> 0;
+          const ch = ((e & f) ^ ((~e) & g)) >>> 0;
+          const temp1 = (h + S1 + ch + K[j] + w[j]) >>> 0;
+          const S0 = (rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22)) >>> 0;
+          const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+        h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+      }
+      return [h0, h1, h2, h3, h4, h5, h6, h7].map(n => n.toString(16).padStart(8, "0")).join("");
+    }
+
     function buildServiceHref(data) {
       const cfg = data.config || {};
+      const scheme = data.tls_enabled ? "https" : "http";
+      const route = data.effective_route ?? (cfg.random_route ? "" : (cfg.route_prefix || ""));
       const host = cfg.listen_address === "0.0.0.0" || cfg.listen_address === "::"
         ? (location.hostname.includes(":") && !location.hostname.startsWith("[") ? `[${location.hostname}]` : location.hostname)
         : (cfg.listen_address.includes(":") && !cfg.listen_address.startsWith("[") ? `[${cfg.listen_address}]` : cfg.listen_address);
-      return `http://${host}:${cfg.port || 18080}${cfg.route_prefix || ""}`;
+      return `${scheme}://${host}:${cfg.port || 25006}${route}`;
     }
 
     function syncListenOptions(interfaces, selectedValue) {
@@ -1511,14 +2193,14 @@
       if (selectedValue) select.value = selectedValue;
     }
 
-    function setForm(config, passwordSet, interfaces) {
-      loadedConfig = {...config};
-      syncListenOptions(interfaces || (lastStatus && lastStatus.network_interfaces) || [], config.listen_address);
+    function setForm(config, passwordSet, interfaces, markClean = true) {
+      loadedConfig = {...DEFAULT_CONFIG, ...config};
+      syncListenOptions(interfaces || (lastStatus && lastStatus.network_interfaces) || [], loadedConfig.listen_address);
       for (const name of fields) {
         const element = $(name);
         if (!element) continue;
-        if (element.type === "checkbox") element.checked = !!config[name];
-        else element.value = config[name] ?? "";
+        if (element.type === "checkbox") element.checked = !!loadedConfig[name];
+        else element.value = loadedConfig[name] ?? "";
       }
       $("password").value = "";
       $("password").type = "password";
@@ -1528,8 +2210,12 @@
       $("password-help").textContent = passwordSet
         ? "密码已设置，保存时留空会保留现有密码。"
         : "填写用户名和密码可启用 HTTP Basic 认证。";
-      $("clear-auth").hidden = !passwordSet && !config.username;
+      $("clear-auth").hidden = !passwordSet && !loadedConfig.username;
       syncDependencies();
+      if (markClean) {
+        savedSnapshot = JSON.stringify(readForm());
+      }
+      updateDirtyState();
     }
 
     function readForm() {
@@ -1537,11 +2223,21 @@
       for (const name of fields) {
         const element = $(name);
         if (!element) continue;
-        config[name] = element.type === "checkbox" ? element.checked : element.value;
+        config[name] = element.type === "checkbox" ? !!element.checked : element.value;
       }
       config.port = Number(config.port);
       config.workers = Number(config.workers);
+      config.web_upload_concurrency = Number(config.web_upload_concurrency || 0);
       return config;
+    }
+
+    function updateDirtyState() {
+      if (!savedSnapshot) {
+        $("dirty-badge").hidden = true;
+        return;
+      }
+      const isDirty = JSON.stringify(readForm()) !== savedSnapshot;
+      $("dirty-badge").hidden = !isDirty;
     }
 
     function syncDependencies() {
@@ -1550,9 +2246,31 @@
         $("mkdir").checked = false;
         $("pastebin").checked = false;
       }
+      $("allowed_upload_dir").disabled = !uploadOn;
       $("mkdir").disabled = !uploadOn;
       $("pastebin").disabled = !uploadOn;
       $("on_duplicate_files").disabled = !uploadOn;
+      $("web_upload_concurrency").disabled = !uploadOn;
+      $("upload_chmod").disabled = !uploadOn;
+      $("upload_temp_dir").disabled = !uploadOn;
+      $("browse-temp-dir").disabled = !uploadOn;
+      $("raw_media_type").disabled = !uploadOn;
+
+      const hasRawMedia = String($("raw_media_type").value || "").trim().length > 0;
+      if (hasRawMedia) {
+        $("media_type_image").checked = false;
+        $("media_type_audio").checked = false;
+        $("media_type_video").checked = false;
+      }
+      $("media_type_image").disabled = !uploadOn || hasRawMedia;
+      $("media_type_audio").disabled = !uploadOn || hasRawMedia;
+      $("media_type_video").disabled = !uploadOn || hasRawMedia;
+
+      $("allowed_rm_dir").disabled = !$("rm_files").checked;
+
+      const randomOn = !!$("random_route").checked;
+      if (randomOn) $("route_prefix").value = "";
+      $("route_prefix").disabled = randomOn;
 
       const hasIndex = String($("index_file").value || "").trim().length > 0;
       if (!hasIndex) $("spa").checked = false;
@@ -1575,32 +2293,87 @@
       return `${days ? `${days} 天 ` : ""}${hours} 小时 ${minutes} 分钟`;
     }
 
-    function renderLogs(logs) {
-      lastLogs = logs || [];
-      const host = $("log-list");
-      const filter = $("log-filter").value || "ALL";
-      const items = lastLogs.map(line => {
-        const firstSpace = line.indexOf(" ");
-        const timestamp = Number(line.slice(0, firstSpace));
-        const message = line.slice(firstSpace + 1);
-        const level = message.startsWith("ERROR") ? "ERROR" : message.startsWith("INFO") ? "INFO" : "LOG";
-        return {timestamp, level, message: message.replace(/^(ERROR|INFO|LOG)\s*/, "")};
-      }).filter(item => filter === "ALL" || item.level === filter);
-      if (!items.length) {
-        host.innerHTML = `<div class="empty">${filter === "ALL" ? "暂无运行日志" : `暂无 ${escapeHtml(filter)} 级别日志`}</div>`;
-        return;
-      }
-      host.innerHTML = items.map(item =>
+    function parseLogLine(line) {
+      const firstSpace = line.indexOf(" ");
+      const timestamp = Number(line.slice(0, firstSpace));
+      const message = line.slice(firstSpace + 1);
+      const level = message.startsWith("ERROR") ? "ERROR" : message.startsWith("INFO") ? "INFO" : "LOG";
+      return {timestamp, level, message: message.replace(/^(ERROR|INFO|LOG)\s*/, "")};
+    }
+
+    function renderLogRows(items, emptyText) {
+      if (!items.length) return `<div class="empty">${escapeHtml(emptyText)}</div>`;
+      return items.map(item =>
         `<div class="log-row"><time>${escapeHtml(formatTime(item.timestamp))}</time><span class="level ${item.level === "ERROR" ? "error" : item.level === "LOG" ? "log" : ""}">${item.level}</span><span>${escapeHtml(item.message)}</span></div>`
       ).join("");
+    }
+
+    function renderLogs(logs) {
+      lastLogs = logs || [];
+      const parsed = lastLogs.map(parseLogLine);
+      $("overview-log-list").innerHTML = renderLogRows(parsed.slice(0, 5), "暂无运行日志");
+
+      const filter = $("log-filter").value || "ALL";
+      const keyword = String($("log-search").value || "").trim().toLowerCase();
+      const filtered = parsed.filter(item => {
+        if (filter !== "ALL" && item.level !== filter) return false;
+        if (keyword && !item.message.toLowerCase().includes(keyword) && !item.level.toLowerCase().includes(keyword)) return false;
+        return true;
+      });
+      $("log-count").textContent = `${filtered.length} 条`;
+      $("log-list").innerHTML = renderLogRows(
+        filtered,
+        keyword ? `未找到匹配“${keyword}”的日志` : (filter === "ALL" ? "暂无运行日志" : `暂无 ${filter} 级别日志`)
+      );
+    }
+
+    function renderOverviewSummary(data) {
+      const cfg = data.config || DEFAULT_CONFIG;
+      $("sum-share-dir").textContent = cfg.share_dir || "—";
+      $("sum-listen").textContent = `${cfg.listen_address || "0.0.0.0"}:${cfg.port || 25006}`;
+      $("sum-route").textContent = cfg.random_route
+        ? (data.effective_route ? `随机 ${data.effective_route}` : "随机路由（启动后显示）")
+        : (cfg.route_prefix || "/");
+      $("sum-symlink").textContent = cfg.follow_symlinks
+        ? (cfg.show_symlink_info ? "跟随 + 显示目标" : "跟随")
+        : "禁用（--no-symlinks）";
+
+      $("sum-upload").textContent = cfg.upload
+        ? (cfg.allowed_upload_dir ? `开启（${cfg.allowed_upload_dir}）` : "开启")
+        : "关闭";
+      $("sum-rm").textContent = cfg.rm_files
+        ? (cfg.allowed_rm_dir ? `开启（${cfg.allowed_rm_dir}）` : "开启（高风险）")
+        : "关闭";
+      $("sum-theme").textContent = `${cfg.color_scheme || "squirrel"} / ${cfg.color_scheme_dark || "ayu-dark"}`;
+      $("sum-indexing").textContent = cfg.disable_indexing ? "已禁用目录列表" : (cfg.spa ? "SPA 模式" : "启用");
+
+      $("sum-tls").textContent = data.tls_enabled ? "HTTPS（TLS）" : "HTTP";
+      const hashCount = String(cfg.auth_hashes || "").split(/\r?\n/).filter(s => s.trim()).length;
+      if (cfg.username || hashCount) {
+        $("sum-auth").textContent = `${cfg.username ? "主账号" : ""}${cfg.username && hashCount ? " + " : ""}${hashCount ? `${hashCount} 哈希账号` : ""}`;
+      } else {
+        $("sum-auth").textContent = "未启用";
+      }
+      const archives = [];
+      if (cfg.enable_zip) archives.push("ZIP");
+      if (cfg.enable_tar_gz) archives.push("TAR.GZ");
+      if (cfg.enable_tar) archives.push("TAR");
+      $("sum-archive").textContent = archives.length ? archives.join(" / ") : "关闭";
+      $("sum-webdav").textContent = `${cfg.enable_webdav ? "开启" : "关闭"} / ${cfg.workers || 4} 线程`;
     }
 
     function renderStatus(data, replaceForm = false) {
       lastStatus = data;
       const running = !!data.running;
+      const port = (data.config && data.config.port) || 25006;
+
       $("status-dot").classList.toggle("off", !running);
       $("status-title").classList.toggle("off", !running);
       $("status-title").textContent = running ? "服务运行中" : "服务已停止";
+
+      $("top-status-pill").classList.toggle("off", !running);
+      $("top-status-dot").classList.toggle("off", !running);
+      $("top-status-text").textContent = running ? `运行中 :${port}` : "已停止";
 
       const href = buildServiceHref(data);
       $("service-url").textContent = data.service_url;
@@ -1615,9 +2388,9 @@
       $("pid-info").textContent = running && data.pid ? `PID ${data.pid}` : "PID —";
 
       $("started-at").textContent = formatTime(data.started_at);
-      $("version").textContent = `miniserve ${data.miniserve_version} · QPKG v${data.manager_version || "1.2.1"}`;
+      $("version").textContent = `miniserve ${data.miniserve_version} · QPKG v${data.manager_version || "1.3.0"}`;
       $("uptime").textContent = formatUptime(data.started_at);
-      $("about-manager-version").textContent = `v${data.manager_version || "1.2.1"}`;
+      $("about-manager-version").textContent = `v${data.manager_version || "1.3.0"}`;
       $("about-miniserve-version").textContent = `v${data.miniserve_version}`;
 
       const banner = $("error-banner");
@@ -1629,8 +2402,9 @@
         banner.hidden = true;
       }
 
+      renderOverviewSummary(data);
       renderLogs(data.logs || []);
-      if (replaceForm || !loadedConfig) setForm(data.config, data.password_set, data.network_interfaces);
+      if (replaceForm || !loadedConfig) setForm(data.config, data.password_set, data.network_interfaces, true);
     }
 
     function showToast(message, error = false) {
@@ -1672,6 +2446,23 @@
       catch (error) { showToast(`无法连接管理服务：${error.message}`, true); }
     }
 
+    function openPicker(target, title, includeFiles, allowDirSelect) {
+      pickerState = {target, includeFiles: !!includeFiles, allowDirSelect: !!allowDirSelect};
+      $("dir-dialog-title").textContent = title;
+      $("dir-select").hidden = !allowDirSelect;
+      const currentVal = String($(target).value || "").trim();
+      let initial = "/share";
+      if (currentVal.startsWith("/")) {
+        if (includeFiles && currentVal.lastIndexOf("/") > 0) {
+          initial = currentVal.slice(0, currentVal.lastIndexOf("/"));
+        } else {
+          initial = currentVal;
+        }
+      }
+      $("dir-dialog").showModal();
+      loadDirBrowser(initial);
+    }
+
     async function loadDirBrowser(targetPath) {
       const entriesEl = $("dir-entries");
       entriesEl.innerHTML = '<div class="empty">正在加载目录…</div>';
@@ -1679,20 +2470,33 @@
         const params = new URLSearchParams();
         if (targetPath) params.set("path", targetPath);
         if ($("dir-show-hidden").checked) params.set("hidden", "true");
+        if (pickerState.includeFiles) params.set("include_files", "true");
         const data = await request(`dirs?${params.toString()}`);
         currentBrowsePath = data.current_path;
         parentBrowsePath = data.parent_path;
         $("dir-current").textContent = currentBrowsePath;
         $("dir-up").disabled = !parentBrowsePath;
         if (!data.entries || !data.entries.length) {
-          entriesEl.innerHTML = '<div class="empty">该目录下没有子目录</div>';
+          entriesEl.innerHTML = `<div class="empty">${pickerState.includeFiles ? "该目录下没有子项" : "该目录下没有子目录"}</div>`;
           return;
         }
-        entriesEl.innerHTML = data.entries.map(item =>
-          `<button type="button" class="dir-item" data-path="${escapeHtml(item.path)}"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></svg><span>${escapeHtml(item.name)}</span></button>`
-        ).join("");
+        entriesEl.innerHTML = data.entries.map(item => {
+          const isFile = item.kind === "file";
+          const icon = isFile
+            ? '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg>'
+            : '<svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></svg>';
+          return `<button type="button" class="dir-item${isFile ? " is-file" : ""}" data-kind="${escapeHtml(item.kind || "dir")}" data-path="${escapeHtml(item.path)}">${icon}<span>${escapeHtml(item.name)}</span><span class="dir-item-kind">${isFile ? "文件" : "目录"}</span></button>`;
+        }).join("");
         entriesEl.querySelectorAll(".dir-item").forEach(btn =>
-          btn.addEventListener("click", () => loadDirBrowser(btn.dataset.path))
+          btn.addEventListener("click", () => {
+            if (btn.dataset.kind === "file") {
+              $(pickerState.target).value = btn.dataset.path;
+              $("dir-dialog").close();
+              updateDirtyState();
+            } else {
+              loadDirBrowser(btn.dataset.path);
+            }
+          })
         );
       } catch (error) {
         entriesEl.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
@@ -1721,25 +2525,33 @@
     });
 
     $("reset").addEventListener("click", () => {
-      if (loadedConfig) setForm(loadedConfig, !!(lastStatus && lastStatus.password_set), lastStatus && lastStatus.network_interfaces);
+      if (loadedConfig) setForm(loadedConfig, !!(lastStatus && lastStatus.password_set), lastStatus && lastStatus.network_interfaces, true);
+      showToast("已恢复为上次保存的配置");
+    });
+
+    $("restore-defaults").addEventListener("click", () => {
+      setForm(DEFAULT_CONFIG, false, lastStatus && lastStatus.network_interfaces, false);
+      showToast("已载入默认参数（端口 25006、跟随符号链接已开启），请点击“保存并重启”生效");
     });
 
     $("toggle-service").addEventListener("click", async () => {
-      const action = lastStatus && lastStatus.running ? "stop" : "start";
-      $("toggle-service").disabled = true;
+      const btn = $("toggle-service");
+      const wasRunning = !!(lastStatus && lastStatus.running);
+      btn.disabled = true;
       try {
-        const data = await request(action, {method: "POST"});
+        const data = await request(wasRunning ? "stop" : "start", {method: "POST"});
         renderStatus(data, false);
-        showToast(action === "stop" ? "Miniserve 服务已停止" : "Miniserve 服务已启动");
+        showToast(wasRunning ? "Miniserve 服务已停止" : "Miniserve 服务已启动");
       } catch (error) {
         showToast(error.message, true);
       } finally {
-        $("toggle-service").disabled = false;
+        btn.disabled = false;
       }
     });
 
     $("restart-service").addEventListener("click", async () => {
-      $("restart-service").disabled = true;
+      const btn = $("restart-service");
+      btn.disabled = true;
       try {
         const data = await request("restart", {method: "POST"});
         renderStatus(data, false);
@@ -1747,64 +2559,57 @@
       } catch (error) {
         showToast(error.message, true);
       } finally {
-        $("restart-service").disabled = false;
+        btn.disabled = false;
       }
     });
 
     $("toggle-password").addEventListener("click", () => {
-      const pw = $("password");
-      const show = pw.type === "password";
-      pw.type = show ? "text" : "password";
-      $("toggle-password").setAttribute("aria-pressed", show ? "true" : "false");
-      $("toggle-password").setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+      const input = $("password");
+      const btn = $("toggle-password");
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      btn.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
     });
 
     $("clear-auth").addEventListener("click", () => {
       $("username").value = "";
       $("password").value = "";
-      $("password").placeholder = "未设置";
-      $("password-help").textContent = "已清空用户名，点击“保存并重启”后将关闭文件共享认证。";
       $("clear-auth").hidden = true;
+      updateDirtyState();
+      showToast("已清空主账号，点击“保存并重启”后生效");
     });
 
-    $("browse-dir").addEventListener("click", () => {
-      const initial = String($("share_dir").value || "").trim() || "/share";
-      $("dir-dialog").showModal();
-      loadDirBrowser(initial);
-    });
-    $("dir-up").addEventListener("click", () => parentBrowsePath && loadDirBrowser(parentBrowsePath));
-    $("dir-show-hidden").addEventListener("change", () => loadDirBrowser(currentBrowsePath));
-    $("dir-select").addEventListener("click", () => {
-      $("share_dir").value = currentBrowsePath;
-      $("dir-dialog").close();
-    });
-    $("dir-cancel").addEventListener("click", () => $("dir-dialog").close());
-    $("dir-close").addEventListener("click", () => $("dir-dialog").close());
-
-    $("open-about").addEventListener("click", () => $("about-dialog").showModal());
-    $("about-close").addEventListener("click", () => $("about-dialog").close());
-    $("about-ok").addEventListener("click", () => $("about-dialog").close());
-
-    $("menu-toggle").addEventListener("click", () => {
-      const collapsed = $("shell").classList.toggle("sidebar-collapsed");
-      $("menu-toggle").setAttribute("aria-expanded", collapsed ? "false" : "true");
+    $("clear-tls").addEventListener("click", () => {
+      $("tls_cert").value = "";
+      $("tls_key").value = "";
+      updateDirtyState();
+      showToast("已清空 TLS 路径，点击“保存并重启”后切回 HTTP");
     });
 
-    $("theme-toggle").addEventListener("click", () => {
-      const current = $("theme-toggle").getAttribute("data-theme-mode") || "light dark";
-      const next = THEME_MODES[(THEME_MODES.indexOf(current) + 1) % THEME_MODES.length];
-      applyTheme(next, true);
+    $("add-hash-user").addEventListener("click", () => {
+      const user = String($("hash-user").value || "").trim();
+      const pass = String($("hash-pass").value || "");
+      if (!user || user.includes(":")) {
+        showToast("请输入有效的用户名（不能包含冒号）", true);
+        return;
+      }
+      if (!pass) {
+        showToast("请输入用于生成哈希的密码", true);
+        return;
+      }
+      const line = `${user}:sha256:${sha256Hex(pass)}`;
+      const current = String($("auth_hashes").value || "").trim();
+      $("auth_hashes").value = current ? `${current}\n${line}` : line;
+      $("hash-user").value = "";
+      $("hash-pass").value = "";
+      updateDirtyState();
+      showToast(`已生成 ${user} 的 SHA-256 哈希账号，点击“保存并重启”生效`);
     });
 
-    $("upload").addEventListener("change", syncDependencies);
-    $("follow_symlinks").addEventListener("change", syncDependencies);
-    $("index_file").addEventListener("input", syncDependencies);
-
+    $("refresh-logs").addEventListener("click", () => refresh(false));
     $("log-filter").addEventListener("change", () => renderLogs(lastLogs));
-    $("toggle-logs").addEventListener("click", () => {
-      const expanded = $("log-list").classList.toggle("expanded");
-      $("toggle-logs").textContent = expanded ? "收起" : "展开";
-    });
+    $("log-search").addEventListener("input", () => renderLogs(lastLogs));
     $("clear-logs").addEventListener("click", async () => {
       try {
         await request("logs/clear", {method: "POST"});
@@ -1814,36 +2619,69 @@
         showToast(error.message, true);
       }
     });
-    $("refresh-logs").addEventListener("click", () => refresh(false));
 
-    document.querySelectorAll("[data-target]").forEach(button => button.addEventListener("click", () => {
-      document.querySelectorAll("[data-target]").forEach(item => item.classList.remove("active"));
-      button.classList.add("active");
-      $(button.dataset.target)?.scrollIntoView({behavior:"smooth", block:"start"});
-    }));
+    $("browse-dir").addEventListener("click", () => openPicker("share_dir", "选择共享目录", false, true));
+    $("browse-share-file").addEventListener("click", () => openPicker("share_dir", "选择共享文件或目录", true, true));
+    $("browse-temp-dir").addEventListener("click", () => openPicker("upload_temp_dir", "选择自定义上传临时目录（避开 /tmp）", false, true));
+    $("browse-tls-cert").addEventListener("click", () => openPicker("tls_cert", "选择 TLS 证书文件", true, false));
+    $("browse-tls-key").addEventListener("click", () => openPicker("tls_key", "选择 TLS 私钥文件", true, false));
 
-    // Fallback light-dismiss for browsers lacking native <dialog closedby="any">
-    if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
-      const outside = (e, dialog) => {
-        const r = dialog.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      document.querySelectorAll('dialog[closedby="any"]').forEach(dialog => {
-        let pressedOutside = false;
-        dialog.addEventListener("pointerdown", e => { pressedOutside = outside(e, dialog); });
-        dialog.addEventListener("pointerup", e => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
-      });
-    }
+    $("dir-close").addEventListener("click", () => $("dir-dialog").close());
+    $("dir-cancel").addEventListener("click", () => $("dir-dialog").close());
+    $("dir-up").addEventListener("click", () => { if (parentBrowsePath) loadDirBrowser(parentBrowsePath); });
+    $("dir-show-hidden").addEventListener("change", () => loadDirBrowser(currentBrowsePath));
+    $("dir-select").addEventListener("click", () => {
+      $(pickerState.target).value = currentBrowsePath;
+      $("dir-dialog").close();
+      updateDirtyState();
+    });
+
+    $("menu-toggle").addEventListener("click", () => {
+      const collapsed = $("shell").classList.toggle("sidebar-collapsed");
+      $("menu-toggle").setAttribute("aria-expanded", collapsed ? "false" : "true");
+    });
+
+    $("theme-toggle").addEventListener("click", () => {
+      const current = ($("color-scheme-meta") && $("color-scheme-meta").getAttribute("content")) || "light dark";
+      const next = THEME_MODES[(THEME_MODES.indexOf(current) + 1) % THEME_MODES.length];
+      applyTheme(next, true);
+    });
 
     if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
       window.addEventListener("storage", event => {
-        if (event.key === THEME_STORAGE_KEY) applyTheme(readStoredTheme(), false);
+        if (event.key === THEME_STORAGE_KEY) applyTheme(event.newValue || "light dark", false);
       });
     }
 
+    for (const [id, info] of Object.entries(PAGE_META)) {
+      $(info.nav).addEventListener("click", () => switchPage(id));
+    }
+    $("jump-network").addEventListener("click", () => switchPage("network"));
+    $("jump-upload").addEventListener("click", () => switchPage("upload"));
+    $("jump-security").addEventListener("click", () => switchPage("security"));
+    $("jump-logs").addEventListener("click", () => switchPage("logs"));
+
+    $("upload").addEventListener("change", () => { syncDependencies(); updateDirtyState(); });
+    $("rm_files").addEventListener("change", () => { syncDependencies(); updateDirtyState(); });
+    $("random_route").addEventListener("change", () => { syncDependencies(); updateDirtyState(); });
+    $("index_file").addEventListener("input", () => { syncDependencies(); updateDirtyState(); });
+    $("follow_symlinks").addEventListener("change", () => { syncDependencies(); updateDirtyState(); });
+    $("raw_media_type").addEventListener("input", () => { syncDependencies(); updateDirtyState(); });
+    $("verbose").addEventListener("change", () => {
+      if ($("verbose").checked) $("quiet").checked = false;
+      updateDirtyState();
+    });
+    $("quiet").addEventListener("change", () => {
+      if ($("quiet").checked) $("verbose").checked = false;
+      updateDirtyState();
+    });
+    $("config-form").addEventListener("input", updateDirtyState);
+    $("config-form").addEventListener("change", updateDirtyState);
+
     applyTheme(readStoredTheme(), false);
+    switchPage("overview");
     refresh(true);
-    setInterval(() => refresh(false), 5000);
+    setInterval(() => refresh(false), 10000);
   </script>
 </body>
 </html>

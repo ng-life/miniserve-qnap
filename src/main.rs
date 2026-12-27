@@ -51,18 +51,31 @@ const VALID_DUPLICATE_MODES: &[&str] = &["error", "rename", "overwrite"];
 const VALID_SIZE_DISPLAY_MODES: &[&str] = &["human", "exact"];
 const VALID_SORTING_METHODS: &[&str] = &["name", "size", "date"];
 const VALID_SORTING_ORDERS: &[&str] = &["asc", "desc"];
+const VALID_LOG_COLORS: &[&str] = &["never", "auto", "always"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct Config {
     share_dir: String,
     listen_address: String,
+    extra_interfaces: String,
     port: u16,
     title: String,
     route_prefix: String,
+    random_route: bool,
+    file_external_url: String,
     upload: bool,
+    allowed_upload_dir: String,
+    web_upload_concurrency: usize,
+    upload_chmod: String,
+    upload_temp_dir: String,
+    media_type_image: bool,
+    media_type_audio: bool,
+    media_type_video: bool,
+    raw_media_type: String,
     mkdir: bool,
     rm_files: bool,
+    allowed_rm_dir: String,
     on_duplicate_files: String,
     pastebin: bool,
     hidden: bool,
@@ -70,6 +83,10 @@ struct Config {
     show_symlink_info: bool,
     username: String,
     password: String,
+    auth_hashes: String,
+    tls_cert: String,
+    tls_key: String,
+    custom_headers: String,
     color_scheme: String,
     color_scheme_dark: String,
     sorting_method: String,
@@ -92,6 +109,9 @@ struct Config {
     hide_version_footer: bool,
     hide_theme_selector: bool,
     workers: usize,
+    verbose: bool,
+    quiet: bool,
+    log_color: String,
 }
 
 impl Default for Config {
@@ -99,19 +119,35 @@ impl Default for Config {
         Self {
             share_dir: "/share/Public".into(),
             listen_address: "0.0.0.0".into(),
-            port: 18080,
+            extra_interfaces: String::new(),
+            port: 25006,
             title: "Miniserve 文件共享".into(),
             route_prefix: String::new(),
+            random_route: false,
+            file_external_url: String::new(),
             upload: false,
+            allowed_upload_dir: String::new(),
+            web_upload_concurrency: 0,
+            upload_chmod: String::new(),
+            upload_temp_dir: String::new(),
+            media_type_image: false,
+            media_type_audio: false,
+            media_type_video: false,
+            raw_media_type: String::new(),
             mkdir: false,
             rm_files: false,
+            allowed_rm_dir: String::new(),
             on_duplicate_files: "error".into(),
             pastebin: false,
             hidden: false,
-            follow_symlinks: false,
+            follow_symlinks: true,
             show_symlink_info: false,
             username: String::new(),
             password: String::new(),
+            auth_hashes: String::new(),
+            tls_cert: String::new(),
+            tls_key: String::new(),
+            custom_headers: String::new(),
             color_scheme: "squirrel".into(),
             color_scheme_dark: "ayu-dark".into(),
             sorting_method: "name".into(),
@@ -134,6 +170,9 @@ impl Default for Config {
             hide_version_footer: false,
             hide_theme_selector: false,
             workers: 4,
+            verbose: true,
+            quiet: false,
+            log_color: "never".into(),
         }
     }
 }
@@ -153,6 +192,7 @@ struct Inner {
     child: Mutex<Option<Child>>,
     logs: RwLock<VecDeque<String>>,
     last_error: RwLock<Option<String>>,
+    active_random_route: RwLock<Option<String>>,
     started_at: AtomicU64,
 }
 
@@ -164,6 +204,8 @@ struct StatusResponse {
     miniserve_version: String,
     manager_version: &'static str,
     password_set: bool,
+    tls_enabled: bool,
+    effective_route: String,
     service_url: String,
     last_error: Option<String>,
     network_interfaces: Vec<String>,
@@ -181,12 +223,14 @@ struct ApiMessage {
 struct DirQuery {
     path: Option<String>,
     hidden: Option<bool>,
+    include_files: Option<bool>,
 }
 
 #[derive(Serialize)]
 struct DirEntryInfo {
     name: String,
     path: String,
+    kind: &'static str,
 }
 
 #[derive(Serialize)]
@@ -244,6 +288,7 @@ async fn main() {
             child: Mutex::new(None),
             logs: RwLock::new(VecDeque::new()),
             last_error: RwLock::new(None),
+            active_random_route: RwLock::new(None),
             started_at: AtomicU64::new(0),
         }),
     };
@@ -574,6 +619,7 @@ async fn status(
 
 async fn list_dirs(Query(query): Query<DirQuery>) -> Result<Json<DirListResponse>, ApiError> {
     let show_hidden = query.hidden.unwrap_or(false);
+    let include_files = query.include_files.unwrap_or(false);
     let requested = query.path.unwrap_or_default().trim().to_string();
     let initial = if !requested.is_empty() {
         requested
@@ -611,21 +657,28 @@ async fn list_dirs(Query(query): Query<DirQuery>) -> Result<Json<DirListResponse
         }
         let full_path = entry.path();
         // Use fs::metadata so QTS /share/* symlinks to CACHEDEV*_DATA appear as directories.
-        let is_dir = fs::metadata(&full_path)
-            .await
-            .is_ok_and(|metadata| metadata.is_dir());
-        if !is_dir {
+        let Ok(metadata) = fs::metadata(&full_path).await else {
             continue;
-        }
+        };
+        let kind = if metadata.is_dir() {
+            "dir"
+        } else if include_files && metadata.is_file() {
+            "file"
+        } else {
+            continue;
+        };
         entries.push(DirEntryInfo {
             name,
             path: full_path.to_string_lossy().to_string(),
+            kind,
         });
     }
     entries.sort_by(|a, b| {
-        a.name
-            .to_lowercase()
-            .cmp(&b.name.to_lowercase())
+        let a_rank = if a.kind == "dir" { 0 } else { 1 };
+        let b_rank = if b.kind == "dir" { 0 } else { 1 };
+        a_rank
+            .cmp(&b_rank)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
             .then_with(|| a.name.cmp(&b.name))
     });
     entries.truncate(MAX_DIR_ENTRIES);
@@ -791,9 +844,21 @@ async fn status_payload(state: &AppState) -> Result<StatusResponse, String> {
         }
     };
     let password_set = !config.password.is_empty();
+    let tls_enabled = !config.tls_cert.is_empty() && !config.tls_key.is_empty();
+    let effective_route = if config.random_route {
+        state
+            .inner
+            .active_random_route
+            .read()
+            .await
+            .clone()
+            .unwrap_or_default()
+    } else {
+        config.route_prefix.clone()
+    };
     let mut public_config = config.clone();
     public_config.password.clear();
-    let service_url = format_service_url(&config);
+    let service_url = format_service_url_with_route(&config, &effective_route);
     let logs = state.inner.logs.read().await.iter().cloned().collect();
     let last_error = state.inner.last_error.read().await.clone();
     Ok(StatusResponse {
@@ -803,6 +868,8 @@ async fn status_payload(state: &AppState) -> Result<StatusResponse, String> {
         miniserve_version: state.inner.miniserve_version.clone(),
         manager_version: MANAGER_VERSION,
         password_set,
+        tls_enabled,
+        effective_route,
         service_url,
         last_error,
         network_interfaces: detect_network_interfaces(),
@@ -811,9 +878,19 @@ async fn status_payload(state: &AppState) -> Result<StatusResponse, String> {
     })
 }
 
+#[cfg(test)]
 fn format_service_url(config: &Config) -> String {
+    format_service_url_with_route(config, &config.route_prefix)
+}
+
+fn format_service_url_with_route(config: &Config, route: &str) -> String {
+    let scheme = if !config.tls_cert.is_empty() && !config.tls_key.is_empty() {
+        "https"
+    } else {
+        "http"
+    };
     let host = display_host(&config.listen_address);
-    format!("http://{host}:{}{}", config.port, config.route_prefix)
+    format!("{scheme}://{host}:{}{route}", config.port)
 }
 
 fn display_host(interface: &str) -> String {
@@ -887,9 +964,33 @@ async fn save_config(path: &Path, config: &Config) -> Result<(), String> {
     write_private(path, &bytes).await
 }
 
+fn split_list_items(raw: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for item in raw.split([',', '\n', '\r']) {
+        let trimmed = item.trim();
+        if !trimmed.is_empty() && !out.iter().any(|existing: &String| existing == trimmed) {
+            out.push(trimmed.to_string());
+        }
+    }
+    out
+}
+
+fn split_non_empty_lines(raw: &str) -> Vec<String> {
+    raw.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(ToString::to_string)
+        .collect()
+}
+
 fn normalize_config(config: &mut Config) {
     config.share_dir = config.share_dir.trim().to_string();
     config.listen_address = config.listen_address.trim().to_string();
+    let extras: Vec<String> = split_list_items(&config.extra_interfaces)
+        .into_iter()
+        .filter(|ip| ip != &config.listen_address)
+        .collect();
+    config.extra_interfaces = extras.join(", ");
     config.title = config.title.trim().to_string();
     config.route_prefix = config.route_prefix.trim().to_string();
     if config.route_prefix == "/" {
@@ -897,7 +998,17 @@ fn normalize_config(config: &mut Config) {
     } else if config.route_prefix.starts_with('/') && !config.route_prefix.starts_with("//") {
         config.route_prefix = config.route_prefix.trim_end_matches('/').to_string();
     }
+    config.file_external_url = config.file_external_url.trim().to_string();
+    config.allowed_upload_dir = split_list_items(&config.allowed_upload_dir).join(", ");
+    config.upload_chmod = config.upload_chmod.trim().to_string();
+    config.upload_temp_dir = config.upload_temp_dir.trim().to_string();
+    config.raw_media_type = config.raw_media_type.trim().to_string();
+    config.allowed_rm_dir = split_list_items(&config.allowed_rm_dir).join(", ");
     config.username = config.username.trim().to_string();
+    config.auth_hashes = split_non_empty_lines(&config.auth_hashes).join("\n");
+    config.tls_cert = config.tls_cert.trim().to_string();
+    config.tls_key = config.tls_key.trim().to_string();
+    config.custom_headers = split_non_empty_lines(&config.custom_headers).join("\n");
     config.index_file = config.index_file.trim().to_string();
     config.color_scheme = config.color_scheme.trim().to_string();
     config.color_scheme_dark = config.color_scheme_dark.trim().to_string();
@@ -905,6 +1016,7 @@ fn normalize_config(config: &mut Config) {
     config.size_display = config.size_display.trim().to_string();
     config.sorting_method = config.sorting_method.trim().to_string();
     config.sorting_order = config.sorting_order.trim().to_string();
+    config.log_color = config.log_color.trim().to_string();
 }
 
 #[cfg(test)]
@@ -912,22 +1024,92 @@ fn validate_config(config: &Config) -> Result<(), String> {
     validate_config_with_port(config, 8090)
 }
 
+fn validate_relative_subdirs(raw: &str, label: &str) -> Result<(), String> {
+    for item in split_list_items(raw) {
+        if item.chars().any(char::is_control) {
+            return Err(format!("{label}包含无效控制字符"));
+        }
+        if Path::new(&item)
+            .components()
+            .any(|component| matches!(component, Component::ParentDir))
+        {
+            return Err(format!("{label}不能包含 .. 上级目录跳转"));
+        }
+    }
+    Ok(())
+}
+
+fn validate_auth_hash_line(line: &str) -> Result<(), String> {
+    let parts: Vec<&str> = line.splitn(3, ':').collect();
+    if parts.len() != 3 {
+        return Err(
+            "哈希认证账号格式应为 user:sha256:<64位十六进制> 或 user:sha512:<128位十六进制>".into(),
+        );
+    }
+    let (user, algo, digest) = (parts[0], parts[1], parts[2]);
+    if user.is_empty() || user.chars().any(char::is_control) {
+        return Err("哈希认证账号的用户名无效".into());
+    }
+    let expected_len = match algo {
+        "sha256" => 64,
+        "sha512" => 128,
+        _ => return Err("哈希认证算法仅支持 sha256 或 sha512".into()),
+    };
+    if digest.len() != expected_len || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(format!(
+            "哈希认证 {algo} 摘要必须是 {expected_len} 位十六进制字符"
+        ));
+    }
+    Ok(())
+}
+
+fn validate_header_line(line: &str) -> Result<(), String> {
+    if line.chars().any(char::is_control) {
+        return Err("自定义响应头包含无效控制字符".into());
+    }
+    let Some((name, _value)) = line.split_once(':') else {
+        return Err(format!(
+            "自定义响应头格式无效（应为 Header: Value）：{line}"
+        ));
+    };
+    let name = name.trim();
+    if name.is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return Err(format!("自定义响应头名称无效：{name}"));
+    }
+    Ok(())
+}
+
 fn validate_config_with_port(config: &Config, manager_port: u16) -> Result<(), String> {
     let path = Path::new(&config.share_dir);
     if !path.is_absolute() {
         return Err("共享目录必须是绝对路径".into());
     }
-    if !path.is_dir() {
-        return Err(format!("共享目录不存在或不是目录：{}", config.share_dir));
+    if !path.exists() {
+        return Err(format!("共享路径不存在或无法访问：{}", config.share_dir));
+    }
+    if path.is_file() && config.upload {
+        return Err("共享单个文件时不支持启用上传".into());
     }
     config
         .listen_address
         .parse::<IpAddr>()
         .map_err(|_| "监听地址必须是有效的 IPv4 或 IPv6 地址".to_string())?;
+    for extra in split_list_items(&config.extra_interfaces) {
+        extra
+            .parse::<IpAddr>()
+            .map_err(|_| format!("附加监听地址无效：{extra}"))?;
+    }
     if config.port == 0 || config.port == 8090 || config.port == manager_port {
         return Err(format!(
             "服务端口必须在 1-65535 之间，且不能使用管理端口（8090 / {manager_port}）"
         ));
+    }
+    if config.random_route && !config.route_prefix.is_empty() {
+        return Err("启用随机路由时不能同时设置路由前缀".into());
     }
     if !config.route_prefix.is_empty()
         && (!config.route_prefix.starts_with('/')
@@ -939,11 +1121,69 @@ fn validate_config_with_port(config: &Config, manager_port: u16) -> Result<(), S
     {
         return Err("路由前缀必须为空，或是以单个 / 开头且不含空格、?、# 的路径".into());
     }
+    if !config.file_external_url.is_empty()
+        && (!(config.file_external_url.starts_with("http://")
+            || config.file_external_url.starts_with("https://"))
+            || config
+                .file_external_url
+                .chars()
+                .any(|ch| ch.is_whitespace() || ch.is_control()))
+    {
+        return Err("外部文件 URL 必须以 http:// 或 https:// 开头且不含空格".into());
+    }
+    if !config.allowed_upload_dir.is_empty() {
+        if !config.upload {
+            return Err("限制上传目录前必须先启用文件上传".into());
+        }
+        validate_relative_subdirs(&config.allowed_upload_dir, "允许上传目录")?;
+    }
+    if config.web_upload_concurrency > 256 {
+        return Err("网页端上传并发数必须在 0-256 之间".into());
+    }
+    if !config.upload_chmod.is_empty()
+        && !((config.upload_chmod.len() == 3 || config.upload_chmod.len() == 4)
+            && config
+                .upload_chmod
+                .bytes()
+                .all(|b| (b'0'..=b'7').contains(&b)))
+    {
+        return Err("上传文件权限必须是 3 或 4 位八进制数字（如 0644 或 0600）".into());
+    }
+    if !config.upload_temp_dir.is_empty() {
+        let tmp_path = normalize_logical_path(&config.upload_temp_dir)
+            .ok_or_else(|| "上传临时目录必须是绝对路径".to_string())?;
+        if tmp_path == Path::new("/tmp") || tmp_path.starts_with("/tmp") {
+            return Err(
+                "为保护 QTS 内存盘，上传临时目录不能位于 /tmp，请留空使用应用私有目录或选择数据卷目录"
+                    .into(),
+            );
+        }
+        if !tmp_path.is_dir() {
+            return Err(format!(
+                "上传临时目录不存在或不是目录：{}",
+                config.upload_temp_dir
+            ));
+        }
+    }
+    if !config.raw_media_type.is_empty() {
+        if config.media_type_image || config.media_type_audio || config.media_type_video {
+            return Err("自定义媒体类型表达式不能与预设媒体类型开关同时开启".into());
+        }
+        if config.raw_media_type.chars().any(char::is_control) {
+            return Err("自定义媒体类型表达式包含无效控制字符".into());
+        }
+    }
     if config.mkdir && !config.upload {
         return Err("允许创建目录时必须同时允许上传".into());
     }
     if config.pastebin && !config.upload {
         return Err("启用文本快贴时必须同时允许上传".into());
+    }
+    if !config.allowed_rm_dir.is_empty() {
+        if !config.rm_files {
+            return Err("限制删除目录前必须先启用允许删除文件".into());
+        }
+        validate_relative_subdirs(&config.allowed_rm_dir, "允许删除目录")?;
     }
     if config.spa && config.index_file.is_empty() {
         return Err("启用单页应用（SPA）模式时必须填写索引文件".into());
@@ -956,6 +1196,31 @@ fn validate_config_with_port(config: &Config, manager_port: u16) -> Result<(), S
     }
     if config.password.len() > 255 {
         return Err("密码长度不能超过 255 个字节".into());
+    }
+    for line in split_non_empty_lines(&config.auth_hashes) {
+        validate_auth_hash_line(&line)?;
+    }
+    if config.tls_cert.is_empty() != config.tls_key.is_empty() {
+        return Err("TLS 证书与私钥必须同时填写，或同时留空".into());
+    }
+    if !config.tls_cert.is_empty() {
+        let cert_path = Path::new(&config.tls_cert);
+        let key_path = Path::new(&config.tls_key);
+        if !cert_path.is_absolute() || !cert_path.is_file() {
+            return Err(format!(
+                "TLS 证书文件不存在或不是绝对路径：{}",
+                config.tls_cert
+            ));
+        }
+        if !key_path.is_absolute() || !key_path.is_file() {
+            return Err(format!(
+                "TLS 私钥文件不存在或不是绝对路径：{}",
+                config.tls_key
+            ));
+        }
+    }
+    for line in split_non_empty_lines(&config.custom_headers) {
+        validate_header_line(&line)?;
     }
     if !VALID_COLOR_SCHEMES.contains(&config.color_scheme.as_str()) {
         return Err("未知的浅色主题风格".into());
@@ -978,8 +1243,14 @@ fn validate_config_with_port(config: &Config, manager_port: u16) -> Result<(), S
     if config.index_file.contains(['/', '\\', '\n', '\r']) {
         return Err("索引文件只能填写文件名，不能包含目录".into());
     }
-    if !(1..=32).contains(&config.workers) {
-        return Err("工作线程数必须在 1-32 之间".into());
+    if !(1..=64).contains(&config.workers) {
+        return Err("工作线程数必须在 1-64 之间".into());
+    }
+    if config.verbose && config.quiet {
+        return Err("详细访问日志（--verbose）与静默模式（--quiet）不能同时开启".into());
+    }
+    if !VALID_LOG_COLORS.contains(&config.log_color.as_str()) {
+        return Err("未知的日志配色模式".into());
     }
     Ok(())
 }
@@ -1010,6 +1281,7 @@ async fn prepare_upload_temp_dir(config_path: &Path) -> Result<PathBuf, String> 
 }
 
 async fn stop_child_locked(state: &AppState) -> bool {
+    *state.inner.active_random_route.write().await = None;
     let mut child_guard = state.inner.child.lock().await;
     let Some(mut child) = child_guard.take() else {
         state.inner.started_at.store(0, Ordering::Relaxed);
@@ -1042,19 +1314,26 @@ async fn restart_miniserve_locked(state: &AppState) -> Result<(), String> {
     stop_child_locked(state).await;
 
     let auth_file = state.inner.config_path.with_file_name("auth.txt");
-    if config.username.is_empty() {
+    let mut auth_lines = Vec::new();
+    if !config.username.is_empty() {
+        auth_lines.push(format!("{}:{}", config.username, config.password));
+    }
+    auth_lines.extend(split_non_empty_lines(&config.auth_hashes));
+    if auth_lines.is_empty() {
         let _ = fs::remove_file(&auth_file).await;
     } else {
-        write_private(
-            &auth_file,
-            format!("{}:{}\n", config.username, config.password).as_bytes(),
-        )
-        .await
-        .map_err(|error| format!("cannot write authentication file: {error}"))?;
+        let content = format!("{}\n", auth_lines.join("\n"));
+        write_private(&auth_file, content.as_bytes())
+            .await
+            .map_err(|error| format!("cannot write authentication file: {error}"))?;
     }
 
     let upload_tmp_dir = if config.upload {
-        Some(prepare_upload_temp_dir(&state.inner.config_path).await?)
+        if config.upload_temp_dir.is_empty() {
+            Some(prepare_upload_temp_dir(&state.inner.config_path).await?)
+        } else {
+            Some(PathBuf::from(&config.upload_temp_dir))
+        }
     } else {
         None
     };
@@ -1064,6 +1343,7 @@ async fn restart_miniserve_locked(state: &AppState) -> Result<(), String> {
     } else {
         &config.color_scheme_dark
     };
+    let tls_enabled = !config.tls_cert.is_empty() && !config.tls_key.is_empty();
 
     let mut command = Command::new(&state.inner.miniserve_path);
     command.kill_on_drop(true);
@@ -1074,10 +1354,14 @@ async fn restart_miniserve_locked(state: &AppState) -> Result<(), String> {
             Ok(())
         });
     }
+    if config.verbose {
+        command.arg("--verbose");
+    } else if config.quiet {
+        command.arg("--quiet");
+    }
     command
-        .arg("--verbose")
         .arg("--log-color")
-        .arg("never")
+        .arg(&config.log_color)
         .arg("--interfaces")
         .arg(&config.listen_address)
         .arg("--port")
@@ -1101,20 +1385,68 @@ async fn restart_miniserve_locked(state: &AppState) -> Result<(), String> {
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    if !config.route_prefix.is_empty() {
+    for extra_ip in split_list_items(&config.extra_interfaces) {
+        if extra_ip != config.listen_address {
+            command.arg("--interfaces").arg(extra_ip);
+        }
+    }
+
+    if config.random_route {
+        command.arg("--random-route");
+    } else if !config.route_prefix.is_empty() {
         command.arg("--route-prefix").arg(&config.route_prefix);
     }
+    if !config.file_external_url.is_empty() {
+        command
+            .arg("--file-external-url")
+            .arg(&config.file_external_url);
+    }
     if config.upload {
-        command.arg("--upload-files");
+        let upload_dirs = split_list_items(&config.allowed_upload_dir);
+        if upload_dirs.is_empty() {
+            command.arg("--upload-files");
+        } else {
+            for dir in upload_dirs {
+                command.arg(format!("--upload-files={dir}"));
+            }
+        }
         if let Some(dir) = &upload_tmp_dir {
             command.arg("--temp-directory").arg(dir);
+        }
+        if config.web_upload_concurrency > 0 {
+            command
+                .arg("--web-upload-files-concurrency")
+                .arg(config.web_upload_concurrency.to_string());
+        }
+        if !config.upload_chmod.is_empty() {
+            command.arg("--chmod").arg(&config.upload_chmod);
+        }
+        if !config.raw_media_type.is_empty() {
+            command.arg("--raw-media-type").arg(&config.raw_media_type);
+        } else {
+            if config.media_type_image {
+                command.arg("--media-type").arg("image");
+            }
+            if config.media_type_audio {
+                command.arg("--media-type").arg("audio");
+            }
+            if config.media_type_video {
+                command.arg("--media-type").arg("video");
+            }
         }
     }
     if config.mkdir {
         command.arg("--mkdir");
     }
     if config.rm_files {
-        command.arg("--rm-files");
+        let rm_dirs = split_list_items(&config.allowed_rm_dir);
+        if rm_dirs.is_empty() {
+            command.arg("--rm-files");
+        } else {
+            for dir in rm_dirs {
+                command.arg(format!("--rm-files={dir}"));
+            }
+        }
     }
     if config.pastebin {
         command.arg("--pastebin");
@@ -1129,8 +1461,18 @@ async fn restart_miniserve_locked(state: &AppState) -> Result<(), String> {
     } else {
         command.arg("--no-symlinks");
     }
-    if !config.username.is_empty() {
+    if !auth_lines.is_empty() {
         command.arg("--auth-file").arg(&auth_file);
+    }
+    if tls_enabled {
+        command
+            .arg("--tls-cert")
+            .arg(&config.tls_cert)
+            .arg("--tls-key")
+            .arg(&config.tls_key);
+    }
+    for header_line in split_non_empty_lines(&config.custom_headers) {
+        command.arg("--header").arg(header_line);
     }
     if !config.index_file.is_empty() {
         command.arg("--index").arg(&config.index_file);
@@ -1190,17 +1532,21 @@ async fn restart_miniserve_locked(state: &AppState) -> Result<(), String> {
     })?;
     let pid = child.id().unwrap_or_default();
     if let Some(stdout) = child.stdout.take() {
-        collect_output(state.clone(), stdout, "INFO");
+        collect_output(state.clone(), stdout, "INFO", config.random_route);
     }
     if let Some(stderr) = child.stderr.take() {
-        collect_output(state.clone(), stderr, "LOG");
+        collect_output(state.clone(), stderr, "LOG", false);
     }
     {
         let mut child_guard = state.inner.child.lock().await;
         *child_guard = Some(child);
     }
 
-    let health_path = format!("{}/__miniserve_internal/healthcheck", config.route_prefix);
+    let health_path = if config.random_route {
+        "/__miniserve_internal/healthcheck".to_string()
+    } else {
+        format!("{}/__miniserve_internal/healthcheck", config.route_prefix)
+    };
     let target_addr = probe_addr(&config);
     let deadline = tokio::time::Instant::now() + READINESS_TIMEOUT;
     let mut ready = false;
@@ -1221,11 +1567,30 @@ async fn restart_miniserve_locked(state: &AppState) -> Result<(), String> {
             }
         }
 
-        if let Some(addr) = target_addr
-            && http_get_ok(addr, &health_path, Duration::from_millis(250)).await
-        {
-            ready = true;
-            break;
+        if let Some(addr) = target_addr {
+            if tls_enabled {
+                let tcp_ok = matches!(
+                    tokio::time::timeout(
+                        Duration::from_millis(250),
+                        tokio::net::TcpStream::connect(addr),
+                    )
+                    .await,
+                    Ok(Ok(_))
+                );
+                if tcp_ok {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    let mut child_guard = state.inner.child.lock().await;
+                    if let Some(child) = child_guard.as_mut()
+                        && matches!(child.try_wait(), Ok(None))
+                    {
+                        ready = true;
+                        break;
+                    }
+                }
+            } else if http_get_ok(addr, &health_path, Duration::from_millis(250)).await {
+                ready = true;
+                break;
+            }
         }
         if tokio::time::Instant::now() >= deadline {
             break;
@@ -1314,14 +1679,54 @@ fn detect_network_interfaces() -> Vec<String> {
     Vec::new()
 }
 
-fn collect_output<R>(state: AppState, stream: R, level: &'static str)
+fn strip_ansi_csi(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut chars = input.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\x1b' && chars.peek() == Some(&'[') {
+            chars.next();
+            for next_ch in chars.by_ref() {
+                if next_ch.is_ascii_alphabetic() {
+                    break;
+                }
+            }
+            continue;
+        }
+        out.push(ch);
+    }
+    out
+}
+
+fn extract_random_route_from_banner(line: &str) -> Option<String> {
+    let trimmed = line.trim();
+    if !(trimmed.starts_with("http://") || trimmed.starts_with("https://")) || trimmed.contains(' ')
+    {
+        return None;
+    }
+    let (_, suffix) = trimmed.rsplit_once('/')?;
+    if suffix.len() == 6
+        && suffix
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        Some(format!("/{suffix}"))
+    } else {
+        None
+    }
+}
+
+fn collect_output<R>(state: AppState, stream: R, level: &'static str, capture_random_route: bool)
 where
     R: tokio::io::AsyncRead + Unpin + Send + 'static,
 {
     tokio::spawn(async move {
         let mut lines = BufReader::new(stream).lines();
         while let Ok(Some(line)) = lines.next_line().await {
-            push_log(&state, format!("{level} {line}")).await;
+            let clean = strip_ansi_csi(&line);
+            if capture_random_route && let Some(route) = extract_random_route_from_banner(&clean) {
+                *state.inner.active_random_route.write().await = Some(route);
+            }
+            push_log(&state, format!("{level} {clean}")).await;
         }
     });
 }
@@ -1386,11 +1791,15 @@ mod tests {
             ..Config::default()
         };
         assert!(validate_config(&config).is_ok());
+        assert_eq!(config.port, 25006);
         assert!(!config.upload);
-        assert!(!config.follow_symlinks);
+        assert!(config.follow_symlinks);
         assert!(!config.rm_files);
         assert!(!config.pastebin);
         assert!(!config.enable_webdav);
+        assert!(config.verbose);
+        assert!(!config.quiet);
+        assert_eq!(config.log_color, "never");
         assert_eq!(config.color_scheme_dark, "ayu-dark");
         assert_eq!(config.workers, 4);
     }
@@ -1469,7 +1878,7 @@ mod tests {
         let mut bad_workers = base.clone();
         bad_workers.workers = 0;
         assert!(validate_config(&bad_workers).is_err());
-        bad_workers.workers = 33;
+        bad_workers.workers = 65;
         assert!(validate_config(&bad_workers).is_err());
 
         let mut bad_dark = base.clone();
@@ -1484,6 +1893,128 @@ mod tests {
         long_pw.username = "u".into();
         long_pw.password = "x".repeat(256);
         assert!(validate_config(&long_pw).unwrap_err().contains("255"));
+    }
+
+    #[test]
+    fn validates_all_miniserve_035_fields_and_helpers() {
+        let base = Config {
+            share_dir: env::temp_dir().display().to_string(),
+            ..Config::default()
+        };
+
+        // extra_interfaces dedup and validation
+        let mut ifaces = base.clone();
+        ifaces.extra_interfaces = "127.0.0.1, 0.0.0.0, 127.0.0.1\n::1".into();
+        normalize_config(&mut ifaces);
+        assert_eq!(ifaces.extra_interfaces, "127.0.0.1, ::1");
+        assert!(validate_config(&ifaces).is_ok());
+        ifaces.extra_interfaces = "not-an-ip".into();
+        assert!(validate_config(&ifaces).is_err());
+
+        // random_route vs route_prefix
+        let mut rr = base.clone();
+        rr.random_route = true;
+        rr.route_prefix = "/files".into();
+        assert!(validate_config(&rr).is_err());
+        rr.route_prefix.clear();
+        assert!(validate_config(&rr).is_ok());
+
+        // file_external_url
+        let mut ext = base.clone();
+        ext.file_external_url = "ftp://bad.example".into();
+        assert!(validate_config(&ext).is_err());
+        ext.file_external_url = "https://cdn.example.com:8443".into();
+        assert!(validate_config(&ext).is_ok());
+
+        // allowed_upload_dir, upload_chmod, upload_temp_dir (/tmp rejected), concurrency
+        let mut up = base.clone();
+        up.allowed_upload_dir = "incoming".into();
+        assert!(validate_config(&up).is_err());
+        up.upload = true;
+        assert!(validate_config(&up).is_ok());
+        up.allowed_upload_dir = "../escape".into();
+        assert!(validate_config(&up).is_err());
+        up.allowed_upload_dir = "incoming, photos".into();
+        up.web_upload_concurrency = 257;
+        assert!(validate_config(&up).is_err());
+        up.web_upload_concurrency = 4;
+        up.upload_chmod = "0888".into();
+        assert!(validate_config(&up).is_err());
+        up.upload_chmod = "0644".into();
+        up.upload_temp_dir = "/tmp".into();
+        assert!(validate_config(&up).unwrap_err().contains("/tmp"));
+        up.upload_temp_dir = "/tmp/subdir".into();
+        assert!(validate_config(&up).unwrap_err().contains("/tmp"));
+        up.upload_temp_dir.clear();
+        assert!(validate_config(&up).is_ok());
+
+        // media_type_* vs raw_media_type
+        up.media_type_image = true;
+        up.raw_media_type = "text/*".into();
+        assert!(validate_config(&up).is_err());
+        up.media_type_image = false;
+        assert!(validate_config(&up).is_ok());
+
+        // allowed_rm_dir
+        let mut rm = base.clone();
+        rm.allowed_rm_dir = "trash".into();
+        assert!(validate_config(&rm).is_err());
+        rm.rm_files = true;
+        assert!(validate_config(&rm).is_ok());
+        rm.allowed_rm_dir = "../bad".into();
+        assert!(validate_config(&rm).is_err());
+
+        // auth_hashes
+        let mut ah = base.clone();
+        ah.auth_hashes = "alice:sha256:bad".into();
+        assert!(validate_config(&ah).is_err());
+        ah.auth_hashes = format!("alice:sha256:{}", "a".repeat(64));
+        assert!(validate_config(&ah).is_ok());
+        ah.auth_hashes = format!("bob:sha512:{}", "f".repeat(128));
+        assert!(validate_config(&ah).is_ok());
+
+        // tls_cert / tls_key pairing
+        let mut tls = base.clone();
+        tls.tls_cert = "/nonexistent.pem".into();
+        assert!(validate_config(&tls).is_err());
+        tls.tls_key = "/nonexistent.key".into();
+        assert!(validate_config(&tls).is_err());
+
+        // custom_headers
+        let mut hdr = base.clone();
+        hdr.custom_headers = "badheader".into();
+        assert!(validate_config(&hdr).is_err());
+        hdr.custom_headers = "X-Test: 1\nCache-Control: public".into();
+        assert!(validate_config(&hdr).is_ok());
+
+        // verbose / quiet / log_color
+        let mut log_cfg = base.clone();
+        log_cfg.verbose = true;
+        log_cfg.quiet = true;
+        assert!(validate_config(&log_cfg).is_err());
+        log_cfg.verbose = false;
+        assert!(validate_config(&log_cfg).is_ok());
+        log_cfg.log_color = "rainbow".into();
+        assert!(validate_config(&log_cfg).is_err());
+        log_cfg.log_color = "always".into();
+        assert!(validate_config(&log_cfg).is_ok());
+
+        // ANSI strip and random route banner parser
+        assert_eq!(strip_ansi_csi("\x1b[32mINFO\x1b[0m hello"), "INFO hello");
+        assert_eq!(
+            extract_random_route_from_banner("    http://127.0.0.1:25006/a1b2c3"),
+            Some("/a1b2c3".into())
+        );
+        assert_eq!(
+            extract_random_route_from_banner(
+                "Sun, 27 Dec 2026 [INFO] GET http://127.0.0.1:25006/a1b2c3"
+            ),
+            None
+        );
+        assert_eq!(
+            extract_random_route_from_banner("    http://127.0.0.1:25006/ABCDEF"),
+            None
+        );
     }
 
     #[test]
@@ -1627,6 +2158,7 @@ mod tests {
                 child: Mutex::new(None),
                 logs: RwLock::new(VecDeque::new()),
                 last_error: RwLock::new(None),
+                active_random_route: RwLock::new(None),
                 started_at: AtomicU64::new(0),
             }),
         };
@@ -1751,6 +2283,7 @@ mod tests {
 
         // Mutation with CSRF header -> 200.
         let csrf_res = app
+            .clone()
             .oneshot(
                 Request::builder()
                     .method(Method::POST)
@@ -1763,6 +2296,39 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(csrf_res.status(), StatusCode::OK);
+
+        // /api/dirs?include_files=true lists directories before files with kind metadata.
+        fs::create_dir_all(temp_dir.join("z-dir")).await.unwrap();
+        fs::write(temp_dir.join("a-cert.pem"), b"dummy")
+            .await
+            .unwrap();
+        let dirs_res = app
+            .oneshot(
+                Request::builder()
+                    .uri(format!(
+                        "/miniserve/api/dirs?path={}&include_files=true",
+                        temp_dir.display()
+                    ))
+                    .header(header::COOKIE, "NAS_SID=admin-ok")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(dirs_res.status(), StatusCode::OK);
+        let dirs_bytes = http_body_util::BodyExt::collect(dirs_res.into_body())
+            .await
+            .unwrap()
+            .to_bytes();
+        let dirs_json: serde_json::Value = serde_json::from_slice(&dirs_bytes).unwrap();
+        let entries = dirs_json["entries"].as_array().unwrap();
+        assert_eq!(entries[0]["name"], "z-dir");
+        assert_eq!(entries[0]["kind"], "dir");
+        assert!(
+            entries
+                .iter()
+                .any(|e| e["name"] == "a-cert.pem" && e["kind"] == "file")
+        );
 
         let _ = fs::remove_dir_all(&temp_dir).await;
         mock_server.abort();
@@ -1808,6 +2374,7 @@ mod tests {
                 child: Mutex::new(None),
                 logs: RwLock::new(VecDeque::new()),
                 last_error: RwLock::new(None),
+                active_random_route: RwLock::new(None),
                 started_at: AtomicU64::new(0),
             }),
         };

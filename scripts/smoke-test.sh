@@ -274,7 +274,8 @@ cat >"$work_dir/update.json" <<EOF
   "show_wget_footer": false,
   "hide_version_footer": false,
   "hide_theme_selector": false,
-  "workers": 2
+  "workers": 2,
+  "custom_headers": "X-Miniserve-Qnap-Smoke: 1"
 }
 EOF
 updated_body="$(curl -fsS -X PUT -H "$admin_cookie" -H "$csrf_header" -H 'Content-Type: application/json' --data @"$work_dir/update.json" "http://127.0.0.1:$manager_port/miniserve/api/config")"
@@ -287,10 +288,11 @@ fi
 [[ -d "$qpkg_real/var/upload-tmp" ]]
 [[ "$(stat -c '%a' "$qpkg_real/var/upload-tmp")" == "700" ]]
 
-# Verify Basic Auth, upload, and read-only WebDAV PROPFIND.
+# Verify Basic Auth, custom header, upload, and read-only WebDAV PROPFIND.
 file_unauthorized_status="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:$service_port/")"
 [[ "$file_unauthorized_status" == "401" ]]
-curl -fsS -u smoke-user:miniserve-smoke-secret "http://127.0.0.1:$service_port/" >/dev/null
+curl -fsS -D "$work_dir/miniserve-headers.txt" -u smoke-user:miniserve-smoke-secret "http://127.0.0.1:$service_port/" >/dev/null
+grep -iq '^x-miniserve-qnap-smoke: 1' "$work_dir/miniserve-headers.txt"
 printf 'uploaded payload\n' >"$work_dir/upload-source.txt"
 curl -fsS -u smoke-user:miniserve-smoke-secret -F "path=@$work_dir/upload-source.txt" "http://127.0.0.1:$service_port/upload?path=/" >/dev/null
 grep -Fxq 'uploaded payload' "$work_dir/share/upload-source.txt"
