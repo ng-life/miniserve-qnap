@@ -14,8 +14,8 @@ MINISERVE="$QPKG_ROOT/bin/miniserve"
 CONFIG_FILE="$DATA_DIR/config.json"
 MANAGER_LISTEN="${MINISERVE_MANAGER_LISTEN_OVERRIDE:-127.0.0.1:8090}"
 HEALTH_URL="${MINISERVE_HEALTH_URL_OVERRIDE:-http://127.0.0.1:8090/healthz}"
-APP_PROXY_CONF="/etc/app_proxy.conf"
-PANEL_PROXY="/usr/local/apache/bin/apache_proxy"
+APP_PROXY_CONF="${APP_PROXY_CONF_OVERRIDE:-/etc/app_proxy.conf}"
+PANEL_PROXY="${PANEL_PROXY_OVERRIDE:-/usr/local/apache/bin/apache_proxy}"
 PANEL_PROXYS="/usr/local/apache/bin/apache_proxys"
 PANEL_CONF="/etc/apache-sys-proxy.conf"
 PANEL_CONF_SSL="/etc/apache-sys-proxy-ssl.conf"
@@ -35,7 +35,9 @@ manager_identity_matches() {
     read_manager_pid || return 1
     [ -e "/proc/$MANAGER_PID/exe" ] || return 1
     RUNNING_EXE="$(readlink "/proc/$MANAGER_PID/exe" 2>/dev/null)" || return 1
-    [ "$RUNNING_EXE" = "$MANAGER" ]
+    [ "$RUNNING_EXE" = "$MANAGER" ] && return 0
+    MANAGER_REAL="$(readlink -f "$MANAGER" 2>/dev/null || printf '%s' "$MANAGER")"
+    [ "$RUNNING_EXE" = "$MANAGER_REAL" ]
 }
 
 is_running() {
@@ -52,18 +54,47 @@ health_ready() {
     fi
 }
 
+can_manage_qts_proxy() {
+    if [ -n "${APP_PROXY_CONF_OVERRIDE:-}" ] && [ -n "${PANEL_PROXY_OVERRIDE:-}" ]; then
+        [ -x "$PANEL_PROXY" ]
+        return $?
+    fi
+    [ -z "${QPKG_ROOT_OVERRIDE:-}" ] || return 1
+    [ "$(id -u 2>/dev/null)" = "0" ] || return 1
+    [ -x "$PANEL_PROXY" ]
+}
+
 reload_qts_proxy() {
     [ -x "$PANEL_PROXY" ] && "$PANEL_PROXY" -k graceful -f "$PANEL_CONF" >/dev/null 2>&1 || true
-    [ -x "$PANEL_PROXYS" ] && "$PANEL_PROXYS" -k graceful -f "$PANEL_CONF_SSL" >/dev/null 2>&1 || true
+    if [ -z "${APP_PROXY_CONF_OVERRIDE:-}" ]; then
+        [ -x "$PANEL_PROXYS" ] && "$PANEL_PROXYS" -k graceful -f "$PANEL_CONF_SSL" >/dev/null 2>&1 || true
+    fi
 }
 
 strip_qts_proxy_block() {
     [ -f "$APP_PROXY_CONF" ] || return 0
-    sed -i "/^# >>> miniserve-qnap >>>/,/^# <<< miniserve-qnap <<</d" "$APP_PROXY_CONF" 2>/dev/null || true
-    sed -i '/^[[:space:]]*ProxyPass\(Reverse\)\?[[:space:]]\+"\{0,1\}\/miniserve\/\{0,1\}"\{0,1\}[[:space:]]/d' "$APP_PROXY_CONF" 2>/dev/null || true
+    _tmp="$APP_PROXY_CONF.miniserve.tmp"
+    if awk '
+        /^# >>> miniserve-qnap >>>/ { skip = 1; next }
+        /^# <<< miniserve-qnap <<</ { skip = 0; next }
+        skip { next }
+        /^[ \t]*ProxyPass(Reverse)?[ \t]+/ {
+            path = $2
+            gsub(/"/, "", path)
+            if (path == "/miniserve" || path == "/miniserve/" || path == "/miniserve-qnap" || path == "/miniserve-qnap/") {
+                next
+            }
+        }
+        { print }
+    ' "$APP_PROXY_CONF" >"$_tmp" 2>/dev/null; then
+        cat "$_tmp" >"$APP_PROXY_CONF"
+        rm -f "$_tmp"
+    else
+        rm -f "$_tmp"
+    fi
 }
 
-write_qts_proxy_block() {
+write_qts_proxy_rewrite() {
     _port="$1"
     cat >>"$APP_PROXY_CONF" <<EOF
 $PROXY_BEGIN
@@ -75,30 +106,59 @@ $PROXY_END
 EOF
 }
 
+write_qts_proxy_basic() {
+    _port="$1"
+    cat >>"$APP_PROXY_CONF" <<EOF
+$PROXY_BEGIN
+ProxyPass /miniserve/ http://127.0.0.1:${_port}/ retry=0
+ProxyPassReverse /miniserve/ http://127.0.0.1:${_port}/
+ProxyPass /miniserve http://127.0.0.1:${_port}/miniserve retry=0
+ProxyPassReverse /miniserve http://127.0.0.1:${_port}/miniserve
+$PROXY_END
+EOF
+}
+
 install_qts_proxy() {
-    [ -z "${QPKG_ROOT_OVERRIDE:-}" ] || return 0
-    [ "$(id -u 2>/dev/null)" = "0" ] || return 0
-    [ -x "$PANEL_PROXY" ] || return 0
+    can_manage_qts_proxy || return 0
     _port="${MANAGER_LISTEN##*:}"
     case "$_port" in
       ''|*[!0-9]*) _port="8090" ;;
     esac
     [ -f "$APP_PROXY_CONF" ] || { : >"$APP_PROXY_CONF" && chmod 0644 "$APP_PROXY_CONF"; }
-    cp -p "$APP_PROXY_CONF" "$APP_PROXY_CONF.miniservebak" 2>/dev/null || return 0
+    _bak="$APP_PROXY_CONF.miniservebak"
+    cp -p "$APP_PROXY_CONF" "$_bak" 2>/dev/null || return 0
     strip_qts_proxy_block
-    write_qts_proxy_block "$_port"
+    write_qts_proxy_rewrite "$_port"
     if "$PANEL_PROXY" -t -f "$PANEL_CONF" >/dev/null 2>&1; then
-        rm -f "$APP_PROXY_CONF.miniservebak"
+        rm -f "$_bak"
         reload_qts_proxy
         return 0
     fi
-    mv -f "$APP_PROXY_CONF.miniservebak" "$APP_PROXY_CONF" 2>/dev/null || true
+    cp -p "$_bak" "$APP_PROXY_CONF" 2>/dev/null || true
+    strip_qts_proxy_block
+    write_qts_proxy_basic "$_port"
+    if "$PANEL_PROXY" -t -f "$PANEL_CONF" >/dev/null 2>&1; then
+        rm -f "$_bak"
+        reload_qts_proxy
+        return 0
+    fi
+    mv -f "$_bak" "$APP_PROXY_CONF" 2>/dev/null || true
     return 0
 }
 
-remove_qts_proxy() {
+schedule_qts_proxy_refresh() {
     [ -z "${QPKG_ROOT_OVERRIDE:-}" ] || return 0
+    [ -z "${APP_PROXY_CONF_OVERRIDE:-}" ] || return 0
     [ "$(id -u 2>/dev/null)" = "0" ] || return 0
+    [ -x "$PANEL_PROXY" ] || return 0
+    (
+        sleep 7
+        install_qts_proxy
+    ) </dev/null >/dev/null 2>&1 &
+}
+
+remove_qts_proxy() {
+    can_manage_qts_proxy || return 0
     [ -f "$APP_PROXY_CONF" ] || return 0
     strip_qts_proxy_block
     reload_qts_proxy
@@ -129,7 +189,7 @@ start_service() {
     mkdir -p "$DATA_DIR"
     chmod 700 "$DATA_DIR"
     if [ "$(id -u 2>/dev/null)" = "0" ]; then
-        chown -R 0:0 "$DATA_DIR" 2>/dev/null || true
+        chown -R 0:0 "$QPKG_ROOT" 2>/dev/null || true
     fi
     rm -f "$DATA_DIR/admin-auth.txt"
     find "$DATA_DIR" -type d -exec chmod 700 {} \; 2>/dev/null || true
@@ -154,11 +214,12 @@ start_service() {
     chmod 600 "$PID_FILE" "$LOG_FILE" 2>/dev/null || true
     COUNT=0
     while [ "$COUNT" -lt 15 ]; do
-        if ! manager_identity_matches || ! kill -0 "$MANAGER_PID" 2>/dev/null; then
+        if ! kill -0 "$MANAGER_PID" 2>/dev/null; then
             break
         fi
-        if health_ready; then
+        if manager_identity_matches && health_ready; then
             install_qts_proxy
+            schedule_qts_proxy_refresh
             echo "$QPKG_NAME started with PID $MANAGER_PID."
             return 0
         fi

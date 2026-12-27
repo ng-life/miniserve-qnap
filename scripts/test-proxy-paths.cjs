@@ -93,7 +93,7 @@ async function checkPage(pagePath) {
     pid: running ? 1234 : null,
     started_at: running ? 1 : 0,
     miniserve_version: '0.35.0',
-    manager_version: '1.1.0',
+    manager_version: '1.1.1',
     password_set: false,
     service_url: 'http://127.0.0.1:18080',
     last_error: null,
@@ -167,7 +167,7 @@ async function checkPage(pagePath) {
   await vm.runInContext('refresh(true)', context);
   assert.equal(elements.get('status-title').textContent, '服务运行中');
   assert.equal(elements.get('title').value, 'Original title');
-  assert.equal(elements.get('version').textContent, 'miniserve 0.35.0 · QPKG v1.1.0');
+  assert.equal(elements.get('version').textContent, 'miniserve 0.35.0 · QPKG v1.1.1');
 
   // Verify dependency syncing when upload, index_file, and follow_symlinks are off.
   assert.equal(elements.get('mkdir').disabled, true);

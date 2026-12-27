@@ -36,8 +36,9 @@ sh -n shared/miniserve-qnap.sh package_routines data-package-adaptor.sh && bash 
 
 1. **QTS 兼容性与进程监督**：
    - `shared/miniserve-qnap.sh`、`package_routines` 和 `data-package-adaptor.sh` 必须严格兼容 POSIX `/bin/sh`，**严禁使用 `nohup`**。
-   - `qpkg.cfg` 中的 `QPKG_PROXY_PATH="/miniserve/"` 必须保留尾部 `/`，并在 `src/main.rs` 保留 `normalize_leading_slashes` 中间件。
-   - 对 `/etc/app_proxy.conf` 的修改必须先经 `apache_proxy -t` 校验并在失败时回滚。
+   - `qpkg.cfg` 中的 `QPKG_PROXY_PATH="/miniserve/"` 必须保留尾部 `/`，并在 `src/main.rs` 保留 `normalize_request_path`（`canonicalize_request_path`）中间件与非 API/静态资源的 UI 回退。
+   - `shared/miniserve-qnap.sh` 的启动就绪循环只因 `! kill -0 "$MANAGER_PID"` 中断，且 `manager_identity_matches` 同时比对 `readlink -f` 真实路径；清理 `/etc/app_proxy.conf` 须使用 POSIX `awk`（避免 GNU `sed` `\?`/`\+`）。
+   - 对 `/etc/app_proxy.conf` 的修改必须先经 `apache_proxy -t` 校验（支持无 `RewriteEngine` 基础回退）并在失败时回滚。
    - `x86_64/bin/miniserve` 与 `x86_64/bin/miniserve-qnap-manager` 必须均为静态链接（CI 与 `verify-qpkg.sh` 通过 `ldd` 强制检查）。
    - 子进程启动时设置 `PR_SET_PDEATHSIG(SIGTERM)` 与 `kill_on_drop(true)`，通过 `miniserve` 内置 `/__miniserve_internal/healthcheck` 判断就绪；`/healthz` 反映管理服务自身存活，避免因 `miniserve` 配置错误导致管理控制台不可访问。
 

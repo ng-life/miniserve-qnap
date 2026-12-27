@@ -252,7 +252,7 @@ async fn main() {
     }
 
     let app = build_router(state.clone());
-    let service = middleware::from_fn(normalize_leading_slashes).layer(app);
+    let service = middleware::from_fn(normalize_request_path).layer(app);
 
     let listener = tokio::net::TcpListener::bind(address)
         .await
@@ -271,7 +271,6 @@ async fn main() {
 }
 
 fn build_router(state: AppState) -> Router {
-    // QTS proxy versions may strip or preserve the /miniserve prefix.
     let protected_routes = Router::new()
         .route("/", get(index))
         .route("/favicon.ico", get(favicon))
@@ -281,13 +280,8 @@ fn build_router(state: AppState) -> Router {
         .route("/api/restart", post(restart))
         .route("/api/start", post(start_service))
         .route("/api/stop", post(stop_service))
-        .route("/api/logs/clear", post(clear_logs));
-
-    let protected_app = Router::new()
-        .nest("/miniserve", protected_routes.clone())
-        .route("/miniserve/", get(index))
-        .merge(protected_routes)
-        .fallback(not_found)
+        .route("/api/logs/clear", post(clear_logs))
+        .fallback(ui_or_not_found)
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             require_qts_admin,
@@ -295,15 +289,66 @@ fn build_router(state: AppState) -> Router {
 
     Router::new()
         .route("/healthz", get(health))
-        .route("/miniserve/healthz", get(health))
-        .merge(protected_app)
+        .merge(protected_routes)
         .with_state(state)
 }
 
-async fn normalize_leading_slashes(mut request: Request, next: Next) -> Response {
-    let path = request.uri().path();
-    if path.starts_with("//") {
-        let normalized_path = format!("/{}", path.trim_start_matches('/'));
+fn canonicalize_request_path(raw_path: &str) -> String {
+    let mut collapsed = String::with_capacity(raw_path.len().max(1));
+    let mut prev_slash = false;
+    for ch in raw_path.chars() {
+        if ch == '/' {
+            if !prev_slash {
+                collapsed.push('/');
+            }
+            prev_slash = true;
+        } else {
+            collapsed.push(ch);
+            prev_slash = false;
+        }
+    }
+    if collapsed.is_empty() || !collapsed.starts_with('/') {
+        collapsed.insert(0, '/');
+    }
+
+    let mut path = collapsed;
+    loop {
+        if path == "/miniserve"
+            || path == "/miniserve/"
+            || path == "/miniserve-qnap"
+            || path == "/miniserve-qnap/"
+        {
+            path = "/".to_string();
+            break;
+        }
+        if let Some(rest) = path.strip_prefix("/miniserve/") {
+            path = format!("/{rest}");
+            continue;
+        }
+        if let Some(rest) = path.strip_prefix("/miniserve-qnap/") {
+            path = format!("/{rest}");
+            continue;
+        }
+        break;
+    }
+
+    if matches!(path.as_str(), "/index.html" | "/index.htm" | "/index.cgi") {
+        return "/".to_string();
+    }
+    if path.len() > 1 {
+        let trimmed = path.trim_end_matches('/');
+        if trimmed.is_empty() {
+            return "/".to_string();
+        }
+        return trimmed.to_string();
+    }
+    path
+}
+
+async fn normalize_request_path(mut request: Request, next: Next) -> Response {
+    let raw_path = request.uri().path();
+    let normalized_path = canonicalize_request_path(raw_path);
+    if normalized_path != raw_path {
         let mut parts = request.uri().clone().into_parts();
         let path_and_query = match request.uri().query() {
             Some(query) => format!("{normalized_path}?{query}"),
@@ -442,8 +487,38 @@ async fn index() -> impl IntoResponse {
     )
 }
 
-async fn not_found() -> impl IntoResponse {
-    (StatusCode::NOT_FOUND, "Not found")
+fn has_asset_extension(path: &str) -> bool {
+    let last_segment = path.rsplit('/').next().unwrap_or(path);
+    let Some((_, ext)) = last_segment.rsplit_once('.') else {
+        return false;
+    };
+    matches!(
+        ext.to_ascii_lowercase().as_str(),
+        "js" | "mjs"
+            | "css"
+            | "json"
+            | "map"
+            | "png"
+            | "jpg"
+            | "jpeg"
+            | "gif"
+            | "svg"
+            | "ico"
+            | "webp"
+            | "woff"
+            | "woff2"
+            | "ttf"
+    )
+}
+
+async fn ui_or_not_found(request: Request) -> Response {
+    let path = request.uri().path();
+    let is_safe = matches!(*request.method(), Method::GET | Method::HEAD);
+    if is_safe && path != "/api" && !path.starts_with("/api/") && !has_asset_extension(path) {
+        return index().await.into_response();
+    }
+    eprintln!("404 {} {}", request.method(), request.uri());
+    (StatusCode::NOT_FOUND, "Not found").into_response()
 }
 
 async fn favicon() -> impl IntoResponse {
@@ -1516,20 +1591,22 @@ mod tests {
             }),
         };
 
-        let app = middleware::from_fn(normalize_leading_slashes).layer(build_router(state));
+        let app = middleware::from_fn(normalize_request_path).layer(build_router(state));
 
         // Health check is public even without NAS_SID.
-        let health_res = app
-            .clone()
-            .oneshot(
-                Request::builder()
-                    .uri("/healthz")
-                    .body(axum::body::Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(health_res.status(), StatusCode::OK);
+        for health_path in ["/healthz", "/healthz/", "/miniserve/healthz"] {
+            let health_res = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(health_path)
+                        .body(axum::body::Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(health_res.status(), StatusCode::OK, "path {health_path}");
+        }
 
         // Missing cookie -> 401 without WWW-Authenticate popup.
         let unauth_res = app
@@ -1560,19 +1637,62 @@ mod tests {
             .unwrap();
         assert_eq!(guest_res.status(), StatusCode::FORBIDDEN);
 
-        // Leading double slash is normalized and reaches status for admin.
-        let admin_res = app
-            .clone()
-            .oneshot(
-                Request::builder()
-                    .uri("//miniserve/api/status")
-                    .header(header::COOKIE, "NAS_SID=admin-ok")
-                    .body(axum::body::Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(admin_res.status(), StatusCode::OK);
+        // Canonicalized UI and API paths return 200 OK for admin.
+        for ok_path in [
+            "/",
+            "//",
+            "///",
+            "/index.html",
+            "/miniserve",
+            "/miniserve/",
+            "/miniserve//",
+            "//miniserve//",
+            "/miniserve/index.html",
+            "/miniserve//index.html",
+            "/miniserve-qnap/",
+            "/miniserve-qnap//",
+            "//miniserve/api/status",
+            "/miniserve//api/status",
+            "/miniserve-qnap/api/status",
+            "/api/status/",
+        ] {
+            let res = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(ok_path)
+                        .header(header::COOKIE, "NAS_SID=admin-ok")
+                        .body(axum::body::Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::OK, "expected 200 for {ok_path}");
+        }
+
+        // Genuine unknown API endpoints and missing static assets return 404.
+        for missing_path in [
+            "/miniserve/api/admin-password",
+            "/api/unknown",
+            "/missing.js",
+        ] {
+            let res = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(missing_path)
+                        .header(header::COOKIE, "NAS_SID=admin-ok")
+                        .body(axum::body::Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                res.status(),
+                StatusCode::NOT_FOUND,
+                "expected 404 for {missing_path}"
+            );
+        }
 
         // Mutation without CSRF header -> 403.
         let no_csrf_res = app
@@ -1606,5 +1726,29 @@ mod tests {
 
         let _ = fs::remove_dir_all(&temp_dir).await;
         mock_server.abort();
+    }
+
+    #[test]
+    fn canonicalizes_qts_proxy_request_paths() {
+        for (raw, expected) in [
+            ("/", "/"),
+            ("//", "/"),
+            ("///", "/"),
+            ("/index.html", "/"),
+            ("/miniserve", "/"),
+            ("/miniserve/", "/"),
+            ("/miniserve//", "/"),
+            ("//miniserve//", "/"),
+            ("/miniserve/index.html", "/"),
+            ("/miniserve//index.cgi", "/"),
+            ("/miniserve-qnap", "/"),
+            ("/miniserve-qnap/", "/"),
+            ("/miniserve-qnap//", "/"),
+            ("/miniserve//api//status/", "/api/status"),
+            ("/miniserve-qnap/api/status", "/api/status"),
+            ("/miniserve/healthz/", "/healthz"),
+        ] {
+            assert_eq!(canonicalize_request_path(raw), expected, "raw={raw}");
+        }
     }
 }

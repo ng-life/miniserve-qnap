@@ -17,6 +17,8 @@ fi
 [[ -x "$miniserve" ]] || { echo "Miniserve executable not found: $miniserve" >&2; exit 1; }
 
 work_dir="$(mktemp -d /tmp/miniserve-qnap-smoke.XXXXXX)"
+qpkg_real="$work_dir/qpkg-real"
+qpkg_link="$work_dir/qpkg-link"
 manager_port="$((19000 + $$ % 400))"
 service_port="$((20000 + $$ % 400))"
 qts_auth_port="$((21000 + $$ % 400))"
@@ -25,14 +27,17 @@ qts_auth_pid=""
 cleanup() {
   status=$?
   if [[ "$status" -ne 0 ]]; then
-    for log in "$work_dir/var/manager.log" "$work_dir/qts-auth.log" "$work_dir/rejected.log"; do
+    for log in "$qpkg_real/var/manager.log" "$work_dir/qts-auth.log" "$work_dir/rejected.log"; do
       if [[ -f "$log" ]]; then
         echo "Smoke-test log: $log" >&2
         tail -n 60 "$log" >&2 || true
       fi
     done
   fi
-  QPKG_ROOT_OVERRIDE="$work_dir" "$work_dir/miniserve-qnap.sh" stop >/dev/null 2>&1 || true
+  QPKG_ROOT_OVERRIDE="$qpkg_link" \
+    APP_PROXY_CONF_OVERRIDE="$work_dir/app_proxy.conf" \
+    PANEL_PROXY_OVERRIDE="$work_dir/mock-apache-proxy" \
+    "$qpkg_link/miniserve-qnap.sh" stop >/dev/null 2>&1 || true
   if [[ -n "$qts_auth_pid" ]] && kill -0 "$qts_auth_pid" 2>/dev/null; then
     kill "$qts_auth_pid" 2>/dev/null || true
     wait "$qts_auth_pid" 2>/dev/null || true
@@ -77,16 +82,45 @@ PY
 qts_auth_pid=$!
 curl -fsS --retry 10 --retry-connrefused -o /dev/null "http://127.0.0.1:$qts_auth_port/cgi-bin/authLogin.cgi?sid=admin-sid-valid"
 
-mkdir -p "$work_dir/bin" "$work_dir/var" "$work_dir/share/sub" "$work_dir/symlink-target"
+mkdir -p "$qpkg_real/bin" "$qpkg_real/var" "$work_dir/share/sub" "$work_dir/symlink-target"
+ln -s "$qpkg_real" "$qpkg_link"
 ln -s "$work_dir/symlink-target" "$work_dir/share/linked-dir"
 printf 'hello smoke\n' >"$work_dir/share/hello.txt"
-printf 'legacy-admin:secret\n' >"$work_dir/var/admin-auth.txt"
-cp "$manager" "$work_dir/bin/miniserve-qnap-manager"
-cp "$miniserve" "$work_dir/bin/miniserve"
-cp "$project_dir/shared/miniserve-qnap.sh" "$work_dir/miniserve-qnap.sh"
-chmod 0755 "$work_dir/bin/miniserve-qnap-manager" "$work_dir/bin/miniserve" "$work_dir/miniserve-qnap.sh"
+printf 'legacy-admin:secret\n' >"$qpkg_real/var/admin-auth.txt"
+cp "$manager" "$qpkg_real/bin/miniserve-qnap-manager"
+cp "$miniserve" "$qpkg_real/bin/miniserve"
+cp "$project_dir/shared/miniserve-qnap.sh" "$qpkg_real/miniserve-qnap.sh"
+chmod 0755 "$qpkg_real/bin/miniserve-qnap-manager" "$qpkg_real/bin/miniserve" "$qpkg_real/miniserve-qnap.sh"
 
-cat >"$work_dir/var/config.json" <<EOF
+cat >"$work_dir/app_proxy.conf" <<'EOF'
+# >>> mihomo-qnap >>>
+ProxyPass /mihomo-qnap/ http://127.0.0.1:9090/ retry=0
+# <<< mihomo-qnap <<<
+ProxyPass "/miniserve" "http://127.0.0.1:8090/"
+ProxyPass /miniserve http://127.0.0.1:8090
+ProxyPassReverse "/miniserve/" "http://127.0.0.1:8090/"
+# >>> miniserve-qnap >>>
+ProxyPass /miniserve/ http://127.0.0.1:9999/
+# <<< miniserve-qnap <<<
+EOF
+cat >"$work_dir/mock-apache-proxy" <<'EOF'
+#!/bin/sh
+exit 0
+EOF
+chmod 0755 "$work_dir/mock-apache-proxy"
+
+cat >"$work_dir/mock-apache-proxy-no-rewrite" <<EOF
+#!/bin/sh
+if [ "\$1" = "-t" ]; then
+  if grep -q 'RewriteEngine' "$work_dir/app_proxy.conf"; then
+    exit 1
+  fi
+fi
+exit 0
+EOF
+chmod 0755 "$work_dir/mock-apache-proxy-no-rewrite"
+
+cat >"$qpkg_real/var/config.json" <<EOF
 {
   "share_dir": "$work_dir/share",
   "listen_address": "127.0.0.1",
@@ -106,7 +140,7 @@ cat >"$work_dir/var/config.json" <<EOF
   "pretty_urls": false
 }
 EOF
-chmod 0600 "$work_dir/var/config.json"
+chmod 0600 "$qpkg_real/var/config.json"
 
 # Non-local listening must fail before any configuration or child process starts.
 for address in "0.0.0.0:$manager_port" "192.168.1.10:$manager_port" "[::]:$manager_port"; do
@@ -118,16 +152,40 @@ for address in "0.0.0.0:$manager_port" "192.168.1.10:$manager_port" "[::]:$manag
   [[ ! -e "$work_dir/rejected.json" ]]
 done
 
-export QPKG_ROOT_OVERRIDE="$work_dir"
+export QPKG_ROOT_OVERRIDE="$qpkg_link"
 export MINISERVE_ENABLE_OVERRIDE="TRUE"
 export MINISERVE_MANAGER_LISTEN_OVERRIDE="127.0.0.1:$manager_port"
 export MINISERVE_HEALTH_URL_OVERRIDE="http://127.0.0.1:$manager_port/healthz"
 export MINISERVE_QTS_AUTH_URL_OVERRIDE="http://127.0.0.1:$qts_auth_port/cgi-bin/authLogin.cgi"
+export APP_PROXY_CONF_OVERRIDE="$work_dir/app_proxy.conf"
+export PANEL_PROXY_OVERRIDE="$work_dir/mock-apache-proxy"
 
-"$work_dir/miniserve-qnap.sh" start
-[[ ! -e "$work_dir/var/admin-auth.txt" ]]
-[[ "$(stat -c '%a' "$work_dir/var")" == "700" ]]
-[[ "$(stat -c '%a' "$work_dir/var/config.json")" == "600" ]]
+# Start through symlinked QPKG_ROOT_OVERRIDE to verify manager_identity_matches realpath check.
+"$qpkg_link/miniserve-qnap.sh" start
+[[ ! -e "$qpkg_real/var/admin-auth.txt" ]]
+[[ "$(stat -c '%a' "$qpkg_real/var")" == "700" ]]
+[[ "$(stat -c '%a' "$qpkg_real/var/config.json")" == "600" ]]
+
+# Verify POSIX awk stripped legacy /miniserve rules while preserving unrelated QPKGs.
+grep -Fq '# >>> mihomo-qnap >>>' "$work_dir/app_proxy.conf"
+grep -Fq 'ProxyPass /mihomo-qnap/ http://127.0.0.1:9090/ retry=0' "$work_dir/app_proxy.conf"
+if grep -Fq '9999' "$work_dir/app_proxy.conf" || grep -Fq '"http://127.0.0.1:8090/"' "$work_dir/app_proxy.conf" || grep -Fq 'ProxyPass /miniserve http://127.0.0.1:8090' "$work_dir/app_proxy.conf"; then
+  echo "Legacy /miniserve rules were not stripped from app_proxy.conf:" >&2
+  cat "$work_dir/app_proxy.conf" >&2
+  exit 1
+fi
+grep -Fq "ProxyPass /miniserve/ http://127.0.0.1:$manager_port/ retry=0" "$work_dir/app_proxy.conf"
+grep -Fq 'RewriteEngine On' "$work_dir/app_proxy.conf"
+
+# Verify tier-2 non-RewriteEngine fallback in install_qts_proxy when already running.
+PANEL_PROXY_OVERRIDE="$work_dir/mock-apache-proxy-no-rewrite" "$qpkg_link/miniserve-qnap.sh" start
+if grep -Fq 'RewriteEngine On' "$work_dir/app_proxy.conf"; then
+  echo "Expected non-RewriteEngine fallback block when apache_proxy -t rejects RewriteEngine" >&2
+  cat "$work_dir/app_proxy.conf" >&2
+  exit 1
+fi
+grep -Fq "ProxyPass /miniserve/ http://127.0.0.1:$manager_port/ retry=0" "$work_dir/app_proxy.conf"
+grep -Fq "ProxyPass /miniserve http://127.0.0.1:$manager_port/miniserve retry=0" "$work_dir/app_proxy.conf"
 
 # Health checks stay open on loopback; protected routes reject missing/invalid/non-admin NAS_SID.
 curl -fsS "http://127.0.0.1:$manager_port/healthz" | grep -Fxq ok
@@ -150,19 +208,23 @@ guest_code="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Cookie: NAS_SID=guest-
 admin_cookie='Cookie: NAS_SID=admin-sid-valid'
 csrf_header='X-Miniserve-QNAP: 1'
 
-# Both proxy forwarding styles work for authenticated admins; double leading slashes normalize.
-for prefix in "" "/miniserve"; do
-  page_body="$(curl -fsS -H "$admin_cookie" "http://127.0.0.1:$manager_port$prefix/")"
-  grep -Fq 'Miniserve 控制台' <<<"$page_body"
-  status_body="$(curl -fsS -H "$admin_cookie" "http://127.0.0.1:$manager_port$prefix/api/status")"
+# Verify all QTS proxy open paths including double slashes, index.html, and legacy prefixes.
+for open_path in "/" "//" "/index.html" "/miniserve" "/miniserve/" "/miniserve//" "//miniserve//" "/miniserve/index.html" "/miniserve-qnap/"; do
+  page_body="$(curl -fsS --path-as-is -H "$admin_cookie" "http://127.0.0.1:$manager_port${open_path}")"
+  grep -Fq 'Miniserve 控制台' <<<"$page_body" || { echo "Missing console UI on $open_path" >&2; exit 1; }
+done
+
+for status_path in "/api/status" "/miniserve/api/status" "/miniserve//api/status" "//miniserve//api/status" "/miniserve-qnap/api/status"; do
+  status_body="$(curl -fsS --path-as-is -H "$admin_cookie" "http://127.0.0.1:$manager_port${status_path}")"
   grep -Fq '"running":true' <<<"$status_body"
   grep -Fq '"password_set":false' <<<"$status_body"
   grep -Fq '"miniserve_version":"0.35.0"' <<<"$status_body"
+done
+
+for prefix in "" "/miniserve"; do
   removed_status="$(curl -sS -o /dev/null -w '%{http_code}' -X PUT -H "$admin_cookie" -H "$csrf_header" -H 'Content-Type: application/json' --data '{"new_password":"unused"}' "http://127.0.0.1:$manager_port$prefix/api/admin-password")"
   [[ "$removed_status" == "404" ]]
 done
-curl -fsS -H "$admin_cookie" "http://127.0.0.1:$manager_port/miniserve" | grep -Fq 'Miniserve 控制台'
-curl -fsS --path-as-is -H "$admin_cookie" "http://127.0.0.1:$manager_port//miniserve/api/status" | grep -Fq '"running":true'
 
 # Mutations without CSRF header must be rejected.
 no_csrf_code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "$admin_cookie" "http://127.0.0.1:$manager_port/miniserve/api/restart")"
@@ -222,8 +284,8 @@ if grep -Fq 'miniserve-smoke-secret' <<<"$updated_body"; then
   echo "The status API exposed the stored miniserve password" >&2
   exit 1
 fi
-[[ -d "$work_dir/var/upload-tmp" ]]
-[[ "$(stat -c '%a' "$work_dir/var/upload-tmp")" == "700" ]]
+[[ -d "$qpkg_real/var/upload-tmp" ]]
+[[ "$(stat -c '%a' "$qpkg_real/var/upload-tmp")" == "700" ]]
 
 # Verify Basic Auth, upload, and read-only WebDAV PROPFIND.
 file_unauthorized_status="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:$service_port/")"
@@ -239,14 +301,20 @@ webdav_status="$(curl -sS -u smoke-user:miniserve-smoke-secret -o /dev/null -w '
 sed "s/\"port\": $service_port/\"port\": $manager_port/" "$work_dir/update.json" >"$work_dir/bad-port.json"
 bad_code="$(curl -sS -o /dev/null -w '%{http_code}' -X PUT -H "$admin_cookie" -H "$csrf_header" -H 'Content-Type: application/json' --data @"$work_dir/bad-port.json" "http://127.0.0.1:$manager_port/miniserve/api/config")"
 [[ "$bad_code" == "400" ]]
-grep -Fq "\"port\": $service_port" "$work_dir/var/config.json"
+grep -Fq "\"port\": $service_port" "$qpkg_real/var/config.json"
 
 # Verify stop, start, restart API controls and lifecycle script restart/stop.
 curl -fsS -X POST -H "$admin_cookie" -H "$csrf_header" "http://127.0.0.1:$manager_port/miniserve/api/stop" | grep -Fq '"running":false'
 curl -fsS -X POST -H "$admin_cookie" -H "$csrf_header" "http://127.0.0.1:$manager_port/miniserve/api/start" | grep -Fq '"running":true'
 curl -fsS -X POST -H "$admin_cookie" -H "$csrf_header" "http://127.0.0.1:$manager_port/miniserve/api/restart" | grep -Fq '"running":true'
 
-"$work_dir/miniserve-qnap.sh" restart
+"$qpkg_link/miniserve-qnap.sh" restart
 curl -fsS "http://127.0.0.1:$manager_port/healthz" | grep -Fxq ok
-"$work_dir/miniserve-qnap.sh" stop
-echo "QTS auth, CSRF, dirs, upload-tmp, WebDAV, rollback, and lifecycle smoke test passed."
+"$qpkg_link/miniserve-qnap.sh" stop
+if grep -Fq 'miniserve-qnap' "$work_dir/app_proxy.conf"; then
+  echo "miniserve-qnap proxy block was not removed on stop" >&2
+  cat "$work_dir/app_proxy.conf" >&2
+  exit 1
+fi
+grep -Fq '# >>> mihomo-qnap >>>' "$work_dir/app_proxy.conf"
+echo "QTS auth, CSRF, double-slash/index routing, app_proxy awk cleanup/fallback, symlinked QPKG_ROOT, upload-tmp, WebDAV, rollback, and lifecycle smoke test passed."

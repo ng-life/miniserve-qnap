@@ -654,9 +654,9 @@
       $("pid-info").textContent = running && data.pid ? `PID ${data.pid}` : "PID —";
 
       $("started-at").textContent = formatTime(data.started_at);
-      $("version").textContent = `miniserve ${data.miniserve_version} · QPKG v${data.manager_version || "1.1.0"}`;
+      $("version").textContent = `miniserve ${data.miniserve_version} · QPKG v${data.manager_version || "1.1.1"}`;
       $("uptime").textContent = formatUptime(data.started_at);
-      $("about-manager-version").textContent = `v${data.manager_version || "1.1.0"}`;
+      $("about-manager-version").textContent = `v${data.manager_version || "1.1.1"}`;
       $("about-miniserve-version").textContent = `v${data.miniserve_version}`;
 
       const banner = $("error-banner");
@@ -680,13 +680,22 @@
       showToast.timer = setTimeout(() => toast.textContent = "", 5000);
     }
 
+    function resolveApiBase() {
+      const p = location.pathname || "/";
+      if (p === "/miniserve-qnap" || p.startsWith("/miniserve-qnap/")) return "/miniserve-qnap/api";
+      if ((location.hostname === "127.0.0.1" || location.hostname === "localhost") && p !== "/miniserve" && !p.startsWith("/miniserve/")) {
+        return "/api";
+      }
+      return "/miniserve/api";
+    }
+
     async function request(path, options = {}) {
       const method = String(options.method || "GET").toUpperCase();
       const headers = {...(options.headers || {})};
       if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
         headers["X-Miniserve-QNAP"] = "1";
       }
-      const response = await fetch(`/miniserve/api/${path}`, {
+      const response = await fetch(`${resolveApiBase()}/${path}`, {
         credentials: "same-origin",
         cache: "no-store",
         ...options,
