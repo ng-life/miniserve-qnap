@@ -388,8 +388,21 @@ fn qts_auth_rejected_response(status: StatusCode, as_html: bool) -> Response {
         )
     };
     if as_html {
+        let (badge_bg, badge_fg, icon_path) = if status == StatusCode::FORBIDDEN {
+            (
+                "var(--amber-bg)",
+                "var(--amber)",
+                "<path d=\"M12 3 4 6.5v5.5c0 4.9 3.4 8.3 8 9 4.6-.7 8-4.1 8-9V6.5L12 3Z\"/><path d=\"M12 8.5v4.5M12 16h.01\"/>",
+            )
+        } else {
+            (
+                "var(--accent-bg)",
+                "var(--accent)",
+                "<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2.5\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>",
+            )
+        };
         let html = format!(
-            "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{title}</title><style>body{{margin:0;min-height:100vh;display:grid;place-items:center;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"Noto Sans SC\",sans-serif;background:#f5f7fa;color:#172231;padding:24px;}}.card{{max-width:460px;background:#fff;border:1px solid #dfe4eb;border-radius:8px;padding:28px 32px;box-shadow:0 8px 24px rgba(8,38,63,.06);}}h1{{margin:0 0 12px;font-size:20px;color:#08263f;}}p{{margin:0;font-size:14px;line-height:1.65;color:#4f5d70;}}</style></head><body><main class=\"card\"><h1>{title}</h1><p>{detail}</p></main></body></html>"
+            "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"light dark\"><title>{title}</title><style>:root{{color-scheme:light dark;--bg:#dcebf9;--orb1:rgba(36,138,255,.48);--orb2:rgba(8,196,218,.44);--orb3:rgba(42,210,166,.38);--orb4:rgba(24,184,232,.36);--card:rgba(255,255,255,.30);--sheen:rgba(255,255,255,.44);--glow:rgba(255,255,255,.26);--border:rgba(255,255,255,.74);--rim:rgba(255,255,255,.96);--ink:#07192d;--muted:#2e4863;--accent:#0f5bd4;--accent-bg:rgba(15,91,212,.14);--amber:#8f4108;--amber-bg:rgba(217,119,6,.16);--shadow:0 24px 60px -18px rgba(10,44,82,.24);}}@media(prefers-color-scheme:dark){{:root{{--bg:#04101f;--orb1:rgba(20,130,246,.48);--orb2:rgba(8,186,210,.40);--orb3:rgba(18,176,140,.34);--orb4:rgba(20,152,224,.34);--card:rgba(10,28,50,.32);--sheen:rgba(210,238,255,.18);--glow:rgba(150,216,255,.08);--border:rgba(196,230,255,.28);--rim:rgba(232,246,255,.40);--ink:#f2f8ff;--muted:#b4cde6;--accent:#7ec2ff;--accent-bg:rgba(58,154,255,.18);--amber:#fbbf24;--amber-bg:rgba(251,191,36,.16);--shadow:0 28px 64px -18px rgba(0,6,14,.66);}}}}*{{box-sizing:border-box;}}body{{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",\"PingFang SC\",\"Segoe UI\",\"Noto Sans SC\",sans-serif;color:var(--ink);background-color:var(--bg);background-image:radial-gradient(ellipse 65% 58% at 15% 15%,var(--orb1),transparent 65%),radial-gradient(ellipse 55% 52% at 86% 20%,var(--orb2),transparent 62%),radial-gradient(ellipse 60% 56% at 62% 88%,var(--orb3),transparent 65%),radial-gradient(ellipse 50% 46% at 50% 48%,var(--orb4),transparent 65%);}}.card{{max-width:460px;width:100%;background-color:var(--card);background-image:linear-gradient(135deg,var(--sheen) 0%,transparent 55%);backdrop-filter:blur(20px) saturate(200%);-webkit-backdrop-filter:blur(20px) saturate(200%);border:1px solid var(--border);border-radius:24px;padding:30px 32px;box-shadow:inset 0 1px 0 var(--rim),inset 0 0 22px var(--glow),var(--shadow);}}.badge{{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;margin-bottom:18px;background:{badge_bg};color:{badge_fg};border:1px solid var(--border);}}.badge svg{{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}}h1{{margin:0 0 10px;font-size:20px;font-weight:700;letter-spacing:-.02em;}}p{{margin:0;font-size:14px;line-height:1.65;color:var(--muted);}}@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){{.card{{background-color:var(--bg);background-image:none;}}}}@media(prefers-reduced-transparency:reduce){{.card{{background-color:var(--bg);background-image:none;backdrop-filter:none;-webkit-backdrop-filter:none;}}}}</style></head><body><main class=\"card\"><div class=\"badge\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\">{icon_path}</svg></div><h1>{title}</h1><p>{detail}</p></main></body></html>"
         );
         return (
             status,
