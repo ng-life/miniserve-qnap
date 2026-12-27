@@ -220,6 +220,16 @@ async fn main() {
         std::process::exit(2);
     });
 
+    // Bind the management socket before initializing config or spawning
+    // miniserve so an occupied port fails immediately instead of masking a
+    // stale pre-upgrade process behind startup work.
+    let listener = tokio::net::TcpListener::bind(address)
+        .await
+        .unwrap_or_else(|error| {
+            eprintln!("cannot bind management server to {address}: {error}");
+            std::process::exit(1);
+        });
+
     let miniserve_path = PathBuf::from(miniserve_path);
     let miniserve_version = detect_miniserve_version(&miniserve_path).await;
 
@@ -254,12 +264,6 @@ async fn main() {
     let app = build_router(state.clone());
     let service = middleware::from_fn(normalize_request_path).layer(app);
 
-    let listener = tokio::net::TcpListener::bind(address)
-        .await
-        .unwrap_or_else(|error| {
-            eprintln!("cannot bind management server to {address}: {error}");
-            std::process::exit(1);
-        });
     println!("Miniserve QNAP manager v{MANAGER_VERSION} listening on http://{address}");
 
     if let Err(error) = axum::serve(listener, ServiceExt::<Request>::into_make_service(service))
@@ -478,8 +482,18 @@ fn management_address(listen: &str) -> Result<SocketAddr, String> {
     Ok(address)
 }
 
-async fn health() -> impl IntoResponse {
-    (StatusCode::OK, "ok")
+#[derive(Deserialize, Default)]
+struct HealthQuery {
+    echo_pid: Option<String>,
+}
+
+async fn health(Query(query): Query<HealthQuery>) -> impl IntoResponse {
+    let body = if query.echo_pid.as_deref() == Some("1") {
+        format!("ok:{}", std::process::id())
+    } else {
+        "ok".to_string()
+    };
+    (StatusCode::OK, [(header::CACHE_CONTROL, "no-store")], body)
 }
 
 fn arg_value(args: &[String], name: &str) -> Option<String> {
@@ -492,7 +506,12 @@ fn arg_value(args: &[String], name: &str) -> Option<String> {
 async fn index() -> impl IntoResponse {
     (
         [
-            (header::CACHE_CONTROL, "no-store"),
+            (
+                header::CACHE_CONTROL,
+                "no-store, no-cache, must-revalidate, max-age=0",
+            ),
+            (header::PRAGMA, "no-cache"),
+            (header::EXPIRES, "0"),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
             (header::CONTENT_SECURITY_POLICY, "frame-ancestors 'self'"),
         ],
@@ -538,10 +557,18 @@ async fn favicon() -> impl IntoResponse {
     StatusCode::NO_CONTENT
 }
 
-async fn status(State(state): State<AppState>) -> Result<Json<StatusResponse>, ApiError> {
+async fn status(
+    State(state): State<AppState>,
+) -> Result<
+    (
+        [(header::HeaderName, &'static str); 1],
+        Json<StatusResponse>,
+    ),
+    ApiError,
+> {
     status_payload(&state)
         .await
-        .map(Json)
+        .map(|payload| ([(header::CACHE_CONTROL, "no-store")], Json(payload)))
         .map_err(internal_error)
 }
 
@@ -1763,5 +1790,70 @@ mod tests {
         ] {
             assert_eq!(canonicalize_request_path(raw), expected, "raw={raw}");
         }
+    }
+
+    #[tokio::test]
+    async fn health_endpoint_supports_optional_echo_pid() {
+        let state = AppState {
+            inner: Arc::new(Inner {
+                config_path: env::temp_dir().join("miniserve-qnap-health-test.json"),
+                miniserve_path: PathBuf::from("/nonexistent/miniserve"),
+                manager_port: 8090,
+                miniserve_version: DEFAULT_MINISERVE_VERSION.into(),
+                qts_auth: QtsAuthChecker::new(vec![
+                    "http://127.0.0.1:1/cgi-bin/authLogin.cgi".into(),
+                ])
+                .unwrap(),
+                apply_lock: Mutex::new(()),
+                child: Mutex::new(None),
+                logs: RwLock::new(VecDeque::new()),
+                last_error: RwLock::new(None),
+                started_at: AtomicU64::new(0),
+            }),
+        };
+        let app = build_router(state);
+
+        let plain = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/healthz")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(plain.status(), StatusCode::OK);
+        assert_eq!(
+            plain
+                .headers()
+                .get(header::CACHE_CONTROL)
+                .and_then(|v| v.to_str().ok()),
+            Some("no-store")
+        );
+        let plain_body = http_body_util::BodyExt::collect(plain.into_body())
+            .await
+            .unwrap()
+            .to_bytes();
+        assert_eq!(plain_body.as_ref(), b"ok");
+
+        let echoed = app
+            .oneshot(
+                Request::builder()
+                    .uri("/healthz?echo_pid=1")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(echoed.status(), StatusCode::OK);
+        let echoed_body = http_body_util::BodyExt::collect(echoed.into_body())
+            .await
+            .unwrap()
+            .to_bytes();
+        assert_eq!(
+            std::str::from_utf8(&echoed_body).unwrap(),
+            format!("ok:{}", std::process::id())
+        );
     }
 }

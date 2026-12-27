@@ -6,7 +6,7 @@
 面向 QNAP QTS / QuTS hero x86_64 NAS 的 Miniserve QPKG。应用内置：
 
 - 官方 **Miniserve 0.35.0** `x86_64-unknown-linux-musl` 静态二进制（启动时自动检测真实版本号）；
-- 静态链接的 Rust 管理服务（`v1.2.0`），基于 QDK `2.5.4` 严格打包并支持卷迁移（`QPKG_VOLUME_SELECT="3"`）；
+- 静态链接的 Rust 管理服务（`v1.2.1`），基于 QDK `2.5.4` 严格打包并支持卷迁移（`QPKG_VOLUME_SELECT="3"`）；
 - **纯 QTS 管理员免二次登录鉴权**：后端校验同源 `NAS_SID` Cookie（经本机回环 `authLogin.cgi` 核验 `authPassed=1` 且 `isAdmin=1`，按会话缓存 30 秒），未登录返回 `401`（无 Basic 弹窗）、非管理员返回 `403`，所有变更接口强制校验 `X-Miniserve-QNAP: 1` 防 CSRF；
 - **Liquid Glass 中文 Web 控制台**：自适应浅色 / 深色双模式（顶部支持自动 / 浅色 / 深色切换，兼容 QTS 1178×600 桌面窗口），覆盖 Miniserve 0.35.0 常用及高级能力：
   - 共享目录图形化浏览选择（兼容 QTS `/share/*` 符号链接目录）、NAS 网卡监听地址自动探测；
@@ -49,7 +49,7 @@ rustup target add x86_64-unknown-linux-musl
 
 构建结果位于 `build/`。可以在 QTS App Center 中选择“手动安装”，上传生成的 `.qpkg`。
 
-GitHub Actions 会在每次推送和 Pull Request 时执行上述完整检查并上传 x86_64 Artifact。推送与 `QPKG_VER` 对应的标签（例如 `v1.2.0`）时，会自动创建 GitHub Release 并附加 `.qpkg` 与 MD5 文件。
+GitHub Actions 会在每次推送和 Pull Request 时执行上述完整检查并上传 x86_64 Artifact。推送与 `QPKG_VER` 对应的标签（例如 `v1.2.1`）时，会自动创建 GitHub Release 并附加 `.qpkg` 与 MD5 文件。
 
 ## 下载与安装
 

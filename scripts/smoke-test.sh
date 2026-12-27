@@ -317,4 +317,29 @@ if grep -Fq 'miniserve-qnap' "$work_dir/app_proxy.conf"; then
   exit 1
 fi
 grep -Fq '# >>> mihomo-qnap >>>' "$work_dir/app_proxy.conf"
-echo "QTS auth, CSRF, double-slash/index routing, app_proxy awk cleanup/fallback, symlinked QPKG_ROOT, upload-tmp, WebDAV, rollback, and lifecycle smoke test passed."
+
+# Simulate an orphaned pre-upgrade manager binary whose exe became (deleted) without manager.pid.
+"$qpkg_real/bin/miniserve-qnap-manager" \
+  --config "$qpkg_real/var/config.json" \
+  --miniserve "$qpkg_real/bin/miniserve" \
+  --listen "127.0.0.1:$manager_port" \
+  --qts-auth-url "http://127.0.0.1:$qts_auth_port/cgi-bin/authLogin.cgi" \
+  </dev/null >>"$qpkg_real/var/manager.log" 2>&1 &
+orphan_pid=$!
+curl -fsS --retry 20 --retry-delay 1 --retry-connrefused "http://127.0.0.1:$manager_port/healthz" | grep -Fxq ok
+rm -f "$qpkg_real/bin/miniserve-qnap-manager"
+cp "$manager" "$qpkg_real/bin/miniserve-qnap-manager"
+chmod 0755 "$qpkg_real/bin/miniserve-qnap-manager"
+rm -f "$qpkg_real/var/manager.pid"
+
+"$qpkg_link/miniserve-qnap.sh" start
+if kill -0 "$orphan_pid" 2>/dev/null; then
+  echo "Orphaned (deleted) manager process $orphan_pid was not terminated on start" >&2
+  exit 1
+fi
+new_pid="$(cat "$qpkg_real/var/manager.pid")"
+[[ -n "$new_pid" && "$new_pid" != "$orphan_pid" ]]
+kill -0 "$new_pid"
+curl -fsS "http://127.0.0.1:$manager_port/healthz?echo_pid=1" | grep -Fxq "ok:$new_pid"
+"$qpkg_link/miniserve-qnap.sh" stop
+echo "QTS auth, CSRF, double-slash/index routing, app_proxy awk cleanup/fallback, symlinked QPKG_ROOT, orphan takeover, upload-tmp, WebDAV, rollback, and lifecycle smoke test passed."

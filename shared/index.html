@@ -1615,9 +1615,9 @@
       $("pid-info").textContent = running && data.pid ? `PID ${data.pid}` : "PID —";
 
       $("started-at").textContent = formatTime(data.started_at);
-      $("version").textContent = `miniserve ${data.miniserve_version} · QPKG v${data.manager_version || "1.2.0"}`;
+      $("version").textContent = `miniserve ${data.miniserve_version} · QPKG v${data.manager_version || "1.2.1"}`;
       $("uptime").textContent = formatUptime(data.started_at);
-      $("about-manager-version").textContent = `v${data.manager_version || "1.2.0"}`;
+      $("about-manager-version").textContent = `v${data.manager_version || "1.2.1"}`;
       $("about-miniserve-version").textContent = `v${data.miniserve_version}`;
 
       const banner = $("error-banner");

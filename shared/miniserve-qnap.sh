@@ -33,11 +33,110 @@ read_manager_pid() {
 
 manager_identity_matches() {
     read_manager_pid || return 1
-    [ -e "/proc/$MANAGER_PID/exe" ] || return 1
+    [ -L "/proc/$MANAGER_PID/exe" ] || [ -e "/proc/$MANAGER_PID/exe" ] || return 1
     RUNNING_EXE="$(readlink "/proc/$MANAGER_PID/exe" 2>/dev/null)" || return 1
+    case "$RUNNING_EXE" in
+      *" (deleted)") return 1 ;;
+    esac
     [ "$RUNNING_EXE" = "$MANAGER" ] && return 0
     MANAGER_REAL="$(readlink -f "$MANAGER" 2>/dev/null || printf '%s' "$MANAGER")"
     [ "$RUNNING_EXE" = "$MANAGER_REAL" ]
+}
+
+proc_exe_path() {
+    _p="$1"
+    _exe=""
+    if [ -L "/proc/$_p/exe" ] || [ -e "/proc/$_p/exe" ]; then
+        _exe="$(readlink "/proc/$_p/exe" 2>/dev/null || true)"
+        _exe="${_exe% (deleted)}"
+    fi
+    if [ -z "$_exe" ] && [ -r "/proc/$_p/cmdline" ]; then
+        _exe="$(tr '\000' '\n' <"/proc/$_p/cmdline" 2>/dev/null | sed -n '1p')"
+    fi
+    printf '%s' "$_exe"
+}
+
+is_package_manager_exe() {
+    _exe="$1"
+    [ -n "$_exe" ] || return 1
+    MANAGER_REAL="$(readlink -f "$MANAGER" 2>/dev/null || printf '%s' "$MANAGER")"
+    [ "$_exe" = "$MANAGER" ] && return 0
+    [ "$_exe" = "$MANAGER_REAL" ] && return 0
+    if [ -z "${QPKG_ROOT_OVERRIDE:-}" ]; then
+        case "$_exe" in
+          */bin/miniserve-qnap-manager) return 0 ;;
+        esac
+    fi
+    return 1
+}
+
+is_package_miniserve_exe() {
+    _exe="$1"
+    [ -n "$_exe" ] || return 1
+    MINISERVE_REAL="$(readlink -f "$MINISERVE" 2>/dev/null || printf '%s' "$MINISERVE")"
+    [ "$_exe" = "$MINISERVE" ] && return 0
+    [ "$_exe" = "$MINISERVE_REAL" ] && return 0
+    if [ -z "${QPKG_ROOT_OVERRIDE:-}" ]; then
+        case "$_exe" in
+          */miniserve-qnap/bin/miniserve) return 0 ;;
+        esac
+    fi
+    return 1
+}
+
+collect_matching_pids() {
+    _kind="$1"
+    _found=""
+    for _proc_dir in /proc/[0-9]*; do
+        [ -d "$_proc_dir" ] || continue
+        _p="${_proc_dir#/proc/}"
+        [ "$_p" = "$$" ] && continue
+        _exe="$(proc_exe_path "$_p")"
+        case "$_kind" in
+          manager) is_package_manager_exe "$_exe" || continue ;;
+          miniserve) is_package_miniserve_exe "$_exe" || continue ;;
+          *) continue ;;
+        esac
+        _found="${_found:+$_found }$_p"
+    done
+    printf '%s' "$_found"
+}
+
+terminate_pid_list() {
+    _pids="$1"
+    _wait_secs="$2"
+    [ -n "$_pids" ] || return 0
+    for _p in $_pids; do
+        kill "$_p" 2>/dev/null || true
+    done
+    _count=0
+    while [ "$_count" -lt "$_wait_secs" ]; do
+        _alive=""
+        for _p in $_pids; do
+            if kill -0 "$_p" 2>/dev/null; then
+                _alive="${_alive:+$_alive }$_p"
+            fi
+        done
+        [ -n "$_alive" ] || return 0
+        sleep 1
+        _count=$((_count + 1))
+    done
+    for _p in $_pids; do
+        if kill -0 "$_p" 2>/dev/null; then
+            kill -9 "$_p" 2>/dev/null || true
+        fi
+    done
+}
+
+terminate_package_processes() {
+    _mgr_pids="$(collect_matching_pids manager)"
+    if [ -n "$_mgr_pids" ]; then
+        terminate_pid_list "$_mgr_pids" 10
+    fi
+    _svc_pids="$(collect_matching_pids miniserve)"
+    if [ -n "$_svc_pids" ]; then
+        terminate_pid_list "$_svc_pids" 3
+    fi
 }
 
 is_running() {
@@ -45,10 +144,15 @@ is_running() {
 }
 
 health_ready() {
+    case "$HEALTH_URL" in
+      *\?*) _probe_url="${HEALTH_URL}&echo_pid=1" ;;
+      *) _probe_url="${HEALTH_URL}?echo_pid=1" ;;
+    esac
+    _expected="ok:${MANAGER_PID}"
     if command -v wget >/dev/null 2>&1; then
-        [ "$(wget -q -T 2 -O - "$HEALTH_URL" 2>/dev/null)" = "ok" ]
+        [ "$(wget -q -T 2 -O - "$_probe_url" 2>/dev/null)" = "$_expected" ]
     elif command -v curl >/dev/null 2>&1; then
-        [ "$(curl -fsS --max-time 2 "$HEALTH_URL" 2>/dev/null)" = "ok" ]
+        [ "$(curl -fsS --max-time 2 "$_probe_url" 2>/dev/null)" = "$_expected" ]
     else
         return 1
     fi
@@ -186,6 +290,8 @@ start_service() {
         echo "$QPKG_NAME is already running."
         return 0
     fi
+    terminate_package_processes
+    rm -f "$PID_FILE"
     mkdir -p "$DATA_DIR"
     chmod 700 "$DATA_DIR"
     if [ "$(id -u 2>/dev/null)" = "0" ]; then
@@ -240,22 +346,17 @@ start_service() {
 
 stop_service() {
     remove_qts_proxy
-    if ! is_running; then
-        rm -f "$PID_FILE"
-        echo "$QPKG_NAME is not running."
-        return 0
+    _had_process=0
+    if is_running || [ -n "$(collect_matching_pids manager)" ] || [ -n "$(collect_matching_pids miniserve)" ]; then
+        _had_process=1
     fi
-    kill "$MANAGER_PID" 2>/dev/null || true
-    COUNT=0
-    while kill -0 "$MANAGER_PID" 2>/dev/null && [ "$COUNT" -lt 10 ]; do
-        sleep 1
-        COUNT=$((COUNT + 1))
-    done
-    if manager_identity_matches && kill -0 "$MANAGER_PID" 2>/dev/null; then
-        kill -9 "$MANAGER_PID" 2>/dev/null || true
-    fi
+    terminate_package_processes
     rm -f "$PID_FILE"
-    echo "$QPKG_NAME stopped."
+    if [ "$_had_process" = "1" ]; then
+        echo "$QPKG_NAME stopped."
+    else
+        echo "$QPKG_NAME is not running."
+    fi
 }
 
 case "$1" in
